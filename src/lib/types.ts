@@ -1,3 +1,6 @@
+/** Why a screen is playing what it plays. */
+export type PlaySource = 'override' | 'schedule' | 'default' | 'none';
+
 export type MediaKind = 'image' | 'video' | 'web' | 'text' | 'clock';
 export type SlideTheme = 'midnight' | 'blue' | 'sunbeam' | 'paper' | 'green' | 'orange';
 
@@ -33,6 +36,8 @@ export interface Screen {
   groupId: string;
   location: string;
   orientation: 'landscape' | 'portrait';
+  /** Always play this playlist on this screen, ignoring its group's schedule. */
+  playlistOverride?: string | null;
   pairedAt: number;
 }
 
@@ -60,7 +65,7 @@ export interface Heartbeat {
   at: number;
   playlistId: string | null;
   mediaId: string | null;
-  source: 'schedule' | 'default' | 'none';
+  source: PlaySource;
   width: number;
   height: number;
   online: boolean;

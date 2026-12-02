@@ -49,12 +49,13 @@ export async function POST(req: Request) {
   await kv.hset('hb', screenId, JSON.stringify({ ...(body?.hb ?? {}), at: now, instances, left: false, lastOutage }));
 
   const [version, commands] = await Promise.all([currentVersion(), takeCommands(screenId)]);
-  if (version && version === body?.v) return json({ screenId, version, commands });
+  const build = process.env.VERCEL_GIT_COMMIT_SHA ?? '';
+  if (version && version === body?.v) return json({ screenId, version, commands, build });
 
   const fresh = await readState();
   if (!fresh.state.screens.some((s) => s.id === screenId)) {
     await kv.hdel('hb', screenId);
     return json({ unpaired: true });
   }
-  return json({ screenId, version: fresh.version, state: fresh.state, commands });
+  return json({ screenId, version: fresh.version, state: fresh.state, commands, build });
 }

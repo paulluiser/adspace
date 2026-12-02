@@ -47,4 +47,7 @@ function devApi(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), devApi()], server: { port: 5173 } });
+// The deploy's commit id. Players compare it with the server's and reload when a newer version is live.
+const BUILD = process.env.VERCEL_GIT_COMMIT_SHA ?? '';
+
+export default defineConfig({ plugins: [react(), devApi()], server: { port: 5173 }, define: { __BUILD__: JSON.stringify(BUILD) } });

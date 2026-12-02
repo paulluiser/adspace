@@ -3,6 +3,7 @@ import { IconCalendar, IconMedia, IconOverview, IconPlaylist, IconScreen } from 
 import { Button, TextField } from './ui/adspace';
 import { Logo } from './ui/Logo';
 import { Toaster, toast } from './ui/toast';
+import { UploadTray } from './components/UploadTray';
 import { adminSync, resetDemo, startAdminSync } from './lib/store';
 import { ApiError, fetchConfig, getAdminKey, onAuthRequired, setAdminKey, type ServerConfig } from './lib/api';
 import { setUploadConfig } from './lib/upload';
@@ -203,6 +204,7 @@ function Shell({ section, param, config }: { section: string; param?: string; co
           {section === 'schedules' && <SchedulesPage />}
         </div>
       </main>
+      <UploadTray />
       <Toaster />
     </div>
   );

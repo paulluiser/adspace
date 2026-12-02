@@ -1,4 +1,4 @@
-import type { Playlist, Schedule, Screen, State } from './types';
+import type { PlaySource, Playlist, Schedule, Screen, State } from './types';
 
 export const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -21,7 +21,7 @@ export function isActive(s: Schedule, now: Date) {
 
 export interface Resolution {
   playlist: Playlist | null;
-  source: 'schedule' | 'default' | 'none';
+  source: PlaySource;
   schedule?: Schedule;
 }
 
@@ -44,8 +44,14 @@ export function resolveForGroup(state: State, groupId: string, now = new Date())
   return { playlist: null, source: 'none' };
 }
 
-export const resolveForScreen = (state: State, screen: Screen, now = new Date()) =>
-  resolveForGroup(state, screen.groupId, now);
+/** A screen's own playlist override wins; otherwise it follows its group. */
+export function resolveForScreen(state: State, screen: Screen, now = new Date()): Resolution {
+  if (screen.playlistOverride) {
+    const playlist = state.playlists.find((p) => p.id === screen.playlistOverride);
+    if (playlist && playlist.items.length) return { playlist, source: 'override' };
+  }
+  return resolveForGroup(state, screen.groupId, now);
+}
 
 export const playlistSeconds = (p: Playlist) => p.items.reduce((t, i) => t + i.duration, 0);
 

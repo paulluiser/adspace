@@ -1,13 +1,13 @@
 import { update, uid } from './store';
-import { uploadMedia } from './upload';
+import { uploadMedia, type Progress } from './upload';
 import type { Group, Media, Playlist, Schedule, Screen, TextContent } from './types';
 
 // Media ---------------------------------------------------------------------
-export async function uploadFile(file: File) {
+export async function uploadFile(file: File, onProgress?: (p: Progress) => void, signal?: AbortSignal) {
   const kind: Media['kind'] = file.type.startsWith('video/') ? 'video' : 'image';
   let duration = 10;
   if (kind === 'video') duration = await videoSeconds(file).catch(() => 15);
-  const url = await uploadMedia(file);
+  const url = await uploadMedia(file, onProgress, signal);
   const media: Media = { id: uid('m'), kind, url, name: file.name.replace(/\.[^.]+$/, ''), duration, createdAt: Date.now(), size: file.size };
   update((s) => ({ ...s, media: [media, ...s.media] }));
   return media;
@@ -85,6 +85,7 @@ export function deletePlaylist(id: string) {
     playlists: s.playlists.filter((p) => p.id !== id),
     schedules: s.schedules.filter((x) => x.playlistId !== id),
     groups: s.groups.map((g) => (g.defaultPlaylistId === id ? { ...g, defaultPlaylistId: null } : g)),
+    screens: s.screens.map((x) => (x.playlistOverride === id ? { ...x, playlistOverride: null } : x)),
   }));
 }
 

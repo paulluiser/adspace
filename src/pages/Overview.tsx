@@ -85,7 +85,7 @@ export function Overview() {
                     <div className="min0">
                       <div className="screen-card-name">{screen.name}</div>
                       <div className="screen-card-sub">
-                        {status === 'online' ? resolution.playlist?.name ?? 'Nothing scheduled' : `${lastSeen(hb, now)}`}
+                        {status === 'online' ? `${resolution.playlist?.name ?? 'Nothing scheduled'}${resolution.source === 'override' ? ' · override' : ''}` : `${lastSeen(hb, now)}`}
                       </div>
                     </div>
                     {warning ? <StatusPill status="warning">{warning}</StatusPill> : <StatusPill status={status} />}

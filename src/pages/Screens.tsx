@@ -12,6 +12,8 @@ import { IconExternal, IconPlus } from '../ui/icons';
 import { toast } from '../ui/toast';
 import { go } from '../App';
 
+const SOURCE_LABEL = { override: 'Override', schedule: 'Time slot', default: 'Default', none: 'Nothing' } as const;
+
 /** Opens a player tab: a fresh one that shows a pairing code, or one already signed in as a screen. */
 export function openPlayer(screenId?: string) {
   if (!screenId) return void window.open(`${location.pathname}#/player/new`, '_blank');
@@ -88,7 +90,7 @@ export function ScreensPage({ selectedId }: { selectedId?: string }) {
                         </div>
                       }
                       title={s.name}
-                      subtitle={[status === 'online' ? `Playing ${res.playlist?.name ?? 'nothing'}` : lastSeen(hb, now), s.location].filter(Boolean).join(' · ')}
+                      subtitle={[status === 'online' ? `Playing ${res.playlist?.name ?? 'nothing'}${res.source === 'override' ? ' (override)' : ''}` : lastSeen(hb, now), s.location].filter(Boolean).join(' · ')}
                       accessory={screenWarning(hb, now) ? <StatusPill status="warning">{screenWarning(hb, now)}</StatusPill> : <StatusPill status={status} />}
                     />
                   );
@@ -111,6 +113,7 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
   const hb = readHb(screen.id);
   const status = statusOf(hb);
   const res = resolveForScreen(state, screen);
+  const groupName = state.groups.find((g) => g.id === screen.groupId)?.name ?? 'group';
   const live = (status === 'online' || status === 'stale') && hb?.mediaId ? state.media.find((m) => m.id === hb.mediaId) : undefined;
   const [confirm, setConfirm] = useState(false);
 
@@ -128,7 +131,7 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
               <StatusPill status={status} />
               <span className="muted small">
                 {status === 'online'
-                  ? `${res.source === 'schedule' ? 'Time slot' : res.source === 'default' ? 'Default' : 'Nothing'}: ${res.playlist?.name ?? 'no playlist'} · ${hb?.width}×${hb?.height}`
+                  ? `${SOURCE_LABEL[res.source]}: ${res.playlist?.name ?? 'no playlist'} · ${hb?.width}×${hb?.height}`
                   : lastSeen(hb)}
               </span>
             </div>
@@ -194,6 +197,29 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
                 <option key={g.id} value={g.id}>{g.name}</option>
               ))}
             </Select>
+            <Select
+              label="Playlist"
+              value={screen.playlistOverride ?? ''}
+              onChange={(e) => {
+                const id = e.target.value || null;
+                updateScreen(screen.id, { playlistOverride: id });
+                const name = state.playlists.find((p) => p.id === id)?.name;
+                toast(id ? `${screen.name} now always plays ${name}` : `${screen.name} follows the ${groupName} schedule again`);
+              }}
+            >
+              <option value="">Follow the {groupName} schedule</option>
+              <optgroup label="Always play">
+                {state.playlists.map((p) => (
+                  <option key={p.id} value={p.id} disabled={!p.items.length}>
+                    {p.name}
+                    {p.items.length ? '' : ' (empty)'}
+                  </option>
+                ))}
+              </optgroup>
+            </Select>
+            {screen.playlistOverride && (
+              <p className="ds-field-hint override-hint">This screen ignores its group’s schedule and time slots until you choose “Follow the {groupName} schedule”.</p>
+            )}
             <div className="ds-field">
               <span className="ds-field-label">Orientation</span>
               <SegmentedControl

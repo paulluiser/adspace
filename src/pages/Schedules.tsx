@@ -51,7 +51,7 @@ function GroupCard({ group, state, now }: { group: Group; state: State; now: Dat
         <div className="min0">
           <input className="title-input small-title" aria-label="Group name" value={group.name} onChange={(e) => updateGroup(group.id, { name: e.target.value })} />
           <p className="muted small">
-            {screens.length ? `${screens.length} screen${screens.length > 1 ? 's' : ''}: ${screens.map((s) => s.name).join(', ')}` : 'No screens in this group'}
+            {screens.length ? `${screens.length} screen${screens.length > 1 ? 's' : ''}: ${screens.map((s) => (s.playlistOverride ? `${s.name} (own playlist)` : s.name)).join(', ')}` : 'No screens in this group'}
           </p>
         </div>
         <div className="now-playing">

@@ -76,6 +76,7 @@ function PlaylistEditor({ playlist }: { playlist: Playlist }) {
   const usedBy = [
     ...state.groups.filter((g) => g.defaultPlaylistId === playlist.id).map((g) => `${g.name} (default)`),
     ...state.schedules.filter((s) => s.playlistId === playlist.id).map((s) => state.groups.find((g) => g.id === s.groupId)?.name ?? ''),
+    ...state.screens.filter((s) => s.playlistOverride === playlist.id).map((s) => `${s.name} (override)`),
   ];
 
   const setItems = (items: Playlist['items']) => updatePlaylist(playlist.id, { items });

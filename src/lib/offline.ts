@@ -15,6 +15,7 @@ export function neededUrls(state: State, screenId: string): string[] {
   if (!screen) return [];
   const group = state.groups.find((g) => g.id === screen.groupId);
   const playlistIds = new Set<string>();
+  if (screen.playlistOverride) playlistIds.add(screen.playlistOverride);
   if (group?.defaultPlaylistId) playlistIds.add(group.defaultPlaylistId);
   for (const s of state.schedules) if (s.groupId === screen.groupId) playlistIds.add(s.playlistId);
   const byId = new Map(state.media.map((m) => [m.id, m]));

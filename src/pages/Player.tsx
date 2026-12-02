@@ -4,6 +4,7 @@ import { hasState, loadPlayerCache, playerGoodbye, playerSync, preparePlaying, s
 import { cleanupMedia, neededUrls, prepareMedia, requestPersistentStorage, type Readiness } from '../lib/offline';
 import { PAIR_TTL_MS, pollPairing, requestPairingCode } from '../lib/live';
 import { resolveForScreen } from '../lib/schedule';
+import type { PlaySource } from '../lib/types';
 import { PlaylistPlayer } from '../components/PlaylistPlayer';
 import { Logo, Mark } from '../ui/Logo';
 
@@ -141,7 +142,7 @@ function Playback({ token }: { token: string }) {
   const [notice, setNotice] = useState('');
   const [online, setOnline] = useState(true);
   const mediaId = useRef<string | null>(null);
-  const meta = useRef({ playlistId: null as string | null, source: 'none' as 'schedule' | 'default' | 'none' });
+  const meta = useRef({ playlistId: null as string | null, source: 'none' as PlaySource });
   const syncNow = useRef<() => void>(() => {});
   const seen = useRef(new Set<string>());
   const instance = useRef(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2));
@@ -212,6 +213,8 @@ function Playback({ token }: { token: string }) {
         }
         setReady(hasState());
         res.commands.forEach(run);
+        // Pick up a new deploy. Content is saved on the device, so the reload is quick and can happen offline.
+        if (res.outdated) window.setTimeout(() => window.location.reload(), 2000);
       } catch {
         if (!alive) return;
         setOnline(false);
@@ -331,7 +334,7 @@ function PlaybackStage(p: {
   onTap: () => void;
   notice: string;
   onAlive: () => void;
-  onItem: (mediaId: string | null, playlistId: string | null, source: 'schedule' | 'default' | 'none') => void;
+  onItem: (mediaId: string | null, playlistId: string | null, source: PlaySource) => void;
 }) {
   const state = useStore();
   const [, setTick] = useState(0);

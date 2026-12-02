@@ -178,15 +178,17 @@ async function applyPending() {
 }
 
 export async function playerSync(token: string, instance: string, hb: Omit<Heartbeat, 'at'>, report?: { ms: number; plays: number }) {
-  const res = await api<{ unpaired?: boolean; version?: number; state?: State; commands?: PlayerCommand[] }>('/api/player', {
+  const res = await api<{ unpaired?: boolean; version?: number; state?: State; commands?: PlayerCommand[]; build?: string }>('/api/player', {
     method: 'POST',
     admin: false,
     body: JSON.stringify({ token, v: pending?.version ?? version, hb, instance, report }),
   });
-  if (res.unpaired) return { unpaired: true, commands: [] as PlayerCommand[] };
+  if (res.unpaired) return { unpaired: true, commands: [] as PlayerCommand[], outdated: false };
   if (res.state) pending = { state: res.state, version: res.version ?? 0, attempts: 0 };
   void applyPending();
-  return { unpaired: false, commands: res.commands ?? [] };
+  // A newer version of AdSpace is deployed: this player reloads to pick it up.
+  const outdated = !!(res.build && __BUILD__ && res.build !== __BUILD__);
+  return { unpaired: false, commands: res.commands ?? [], outdated };
 }
 
 /** Re-check saved media for the content already playing (e.g. after the browser cleared some). */

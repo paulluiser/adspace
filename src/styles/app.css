@@ -424,3 +424,17 @@ button { font: inherit; }
 .player-notice { position: absolute; z-index: 21; left: 50%; bottom: 6cqmin; transform: translateX(-50%); max-width: min(640px, 90%); padding: 12px 18px; border-radius: 16px; background: rgba(17, 19, 34, .9); color: #f7f6f2; font-size: clamp(13px, 1.6vw, 16px); line-height: 1.4; text-align: center; animation: rise .4s var(--ease-out) both; }
 .warning-note { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--orange-soft); color: var(--label); font-size: 13px; line-height: 18px; }
 .detail-notes { display: flex; flex-direction: column; gap: 2px; }
+
+/* Upload tray ------------------------------------------------------------- */
+.upload-tray { position: fixed; z-index: 80; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: min(360px, calc(100vw - 32px)); max-height: 50vh; display: flex; flex-direction: column; background: var(--surface-elevated); border-radius: var(--radius-lg); box-shadow: var(--shadow-sheet); overflow: hidden; animation: rise var(--dur-enter) var(--ease-out) both; }
+.upload-tray-head { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--separator); font-size: 14px; }
+.upload-list { list-style: none; margin: 0; padding: var(--space-2) 0; overflow: auto; }
+.upload-item { display: flex; flex-direction: column; gap: 6px; padding: var(--space-2) var(--space-4); }
+.upload-row { display: flex; align-items: center; gap: var(--space-2); justify-content: space-between; }
+.upload-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; }
+.upload-bar { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.upload-bar span { display: block; height: 100%; background: var(--accent-fill); transform-origin: left; transition: transform .3s var(--ease-out); }
+.upload-item.is-done .upload-bar span { background: var(--green-fill); }
+.upload-meta { font-size: 12px; line-height: 16px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .upload-tray { left: max(16px, env(safe-area-inset-left)); width: auto; bottom: 80px; } }
+.override-hint { margin-top: -8px; color: var(--orange); }

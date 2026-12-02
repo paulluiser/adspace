@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../lib/store';
-import { addClock, addTextSlide, addWebPage, deleteMedia, updateMedia, uploadFile } from '../lib/actions';
+import { addClock, addTextSlide, addWebPage, deleteMedia, updateMedia } from '../lib/actions';
+import { addUploads, useUploadJobs } from '../components/UploadTray';
 import { formatDuration } from '../lib/schedule';
 import type { Media, MediaKind, SlideTheme, TextContent } from '../lib/types';
 import { Stage } from '../components/Stage';
@@ -30,7 +31,7 @@ export function MediaPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [newSlide, setNewSlide] = useState(false);
   const [newWeb, setNewWeb] = useState(false);
-  const [uploading, setUploading] = useState(0);
+  const { active: uploading } = useUploadJobs();
   const [dragging, setDragging] = useState(false);
 
   const shown = state.media.filter((m) =>
@@ -40,17 +41,8 @@ export function MediaPage() {
   const usage = (id: string) => state.playlists.filter((p) => p.items.some((i) => i.mediaId === id)).length;
   const editingMedia = state.media.find((m) => m.id === editing);
 
-  async function onFiles(files: FileList | null) {
-    if (!files) return;
-    const list = Array.from(files).filter((f) => f.type.startsWith('image/') || f.type.startsWith('video/'));
-    const skipped = files.length - list.length;
-    if (!list.length) return toast('Only images and videos can be uploaded');
-    setUploading(list.length);
-    for (const f of list) {
-      await uploadFile(f);
-      setUploading((n) => n - 1);
-    }
-    toast(`Uploaded ${list.length} file${list.length > 1 ? 's' : ''}${skipped ? ` · skipped ${skipped} that weren't images or video` : ''}`);
+  function onFiles(files: FileList | null) {
+    if (files?.length) addUploads(files);
   }
 
   return (
@@ -82,10 +74,20 @@ export function MediaPage() {
           </Button>
           <Button icon={<IconGlobe />} onClick={() => setNewWeb(true)}>Web page</Button>
           <Button icon={<IconText />} onClick={() => setNewSlide(true)}>New slide</Button>
-          <Button variant="filled" icon={<IconUpload />} onClick={() => fileRef.current?.click()} disabled={uploading > 0}>
-            {uploading > 0 ? `Uploading ${uploading}…` : 'Upload'}
+          <Button variant="filled" icon={<IconUpload />} onClick={() => fileRef.current?.click()}>
+            Upload
           </Button>
-          <input ref={fileRef} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => onFiles(e.target.files)} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*,video/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              onFiles(e.target.files);
+              e.target.value = '';
+            }}
+          />
         </div>
       </header>
 
