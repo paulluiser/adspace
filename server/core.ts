@@ -14,7 +14,12 @@ import type { State } from '../src/lib/types.js';
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? '';
 const SECRET = process.env.TOKEN_SECRET || ADMIN_PASSWORD || 'adspace-dev-secret';
-export const blobEnabled = !!process.env.BLOB_READ_WRITE_TOKEN;
+/** The Blob token, whatever prefix Vercel gave it (BLOB_READ_WRITE_TOKEN by default). */
+export const blobToken =
+  process.env.BLOB_READ_WRITE_TOKEN ||
+  Object.entries(process.env).find(([k, v]) => k.endsWith('READ_WRITE_TOKEN') && v?.startsWith('vercel_blob_rw_'))?.[1] ||
+  '';
+export const blobEnabled = !!blobToken;
 const PAIR_TTL = 15 * 60;
 
 export const json = (data: unknown, status = 200) =>
