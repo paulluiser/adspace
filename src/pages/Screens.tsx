@@ -92,7 +92,7 @@ export function ScreensPage({ selectedId }: { selectedId?: string }) {
                       href={`#/screens/${s.id}`}
                       leading={
                         <div className="row-thumb">
-                          <Stage orientation={s.orientation}><ScreenLive state={state} res={res} hb={hb} show={status === 'online' || status === 'stale'} /></Stage>
+                          <Stage orientation={s.orientation}><ScreenLive screenId={s.id} state={state} res={res} hb={hb} show={status === 'online' || status === 'stale'} /></Stage>
                         </div>
                       }
                       title={s.name}
@@ -107,7 +107,7 @@ export function ScreensPage({ selectedId }: { selectedId?: string }) {
         </div>
       )}
 
-      {screen && <ScreenSheet screen={screen} onClose={() => go('screens')} />}
+      {screen && <ScreenSheet screen={screen} onClose={() => location.hash.startsWith(`#/screens/${screen.id}`) && go('screens')} />}
       {adding && <AddScreenSheet onClose={() => setAdding(false)} />}
     </div>
   );
@@ -130,7 +130,7 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
           <div className="screen-detail-preview">
             <div className="frame">
               <Stage orientation={screen.orientation} className={status !== 'online' ? 'stage-dim' : ''}>
-                <ScreenLive state={state} res={res} hb={hb} show={status === 'online' || status === 'stale'} empty={status === 'idle' ? 'Not connected' : 'Offline'} />
+                <ScreenLive screenId={screen.id} state={state} res={res} hb={hb} show={status === 'online' || status === 'stale'} empty={status === 'idle' ? 'Not connected' : 'Offline'} />
               </Stage>
             </div>
             <div className="row-gap wrap">
@@ -224,7 +224,7 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
               <option value="">Follow the {groupName} schedule</option>
               <ContentOptions state={state} prefix="Always play: " />
             </Select>
-            {screen.playlistOverride && (
+            {screen.playlistOverride && !tile && (
               <p className="ds-field-hint override-hint">This screen ignores its group’s schedule and time slots until you choose “Follow the {groupName} schedule”.</p>
             )}
             <div className="ds-field">

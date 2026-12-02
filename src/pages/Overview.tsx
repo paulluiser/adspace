@@ -76,7 +76,7 @@ export function Overview() {
                 <a key={screen.id} className="screen-card" href={`#/screens/${screen.id}`} aria-label={`${screen.name}, ${status === 'online' ? 'online' : status === 'stale' ? 'not reporting' : status === 'idle' ? 'not connected' : 'offline'}`}>
                   <div className="frame">
                   <Stage orientation={screen.orientation} className={status !== 'online' ? 'stage-dim' : ''}>
-                    <ScreenLive state={state} res={resolution} hb={hb} show={status === 'online' || status === 'stale'} empty={status === 'idle' ? 'Not connected' : 'Offline'} />
+                    <ScreenLive screenId={screen.id} state={state} res={resolution} hb={hb} show={status === 'online' || status === 'stale'} empty={status === 'idle' ? 'Not connected' : 'Offline'} />
                   </Stage>
                   </div>
                   <div className="screen-card-meta">

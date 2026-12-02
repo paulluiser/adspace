@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { plural } from '../lib/format';
 import { createPortal } from 'react-dom';
 import { useStore } from '../lib/store';
 import { addClock, addTextSlide, addWebPage, deleteMedia, updateMedia } from '../lib/actions';
@@ -98,7 +99,7 @@ export function MediaPage() {
           onChange={setFilter}
           options={[{ value: 'all', label: 'All' }, { value: 'slides', label: 'Slides' }, { value: 'files', label: 'Images & video' }, { value: 'web', label: 'Web' }]}
         />
-        <span className="muted small" aria-live="polite">{shown.length} items</span>
+        <span className="muted small" aria-live="polite">{plural(shown.length, 'item')}</span>
       </div>
 
       {shown.length === 0 ? (

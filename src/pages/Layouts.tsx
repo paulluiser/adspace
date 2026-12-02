@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { percentages, plural } from '../lib/format';
 import { useStore } from '../lib/store';
 import { createLayout, deleteLayout, duplicateLayout, updateLayout, updateZone } from '../lib/actions';
 import { PRESETS, canPlace, newZone, removeTrack, shapeName, zoneAspect, zoneWarning, type Preset } from '../lib/layouts';
@@ -57,7 +58,7 @@ export function LayoutsPage({ selectedId }: { selectedId?: string }) {
                 <div className="ds-row-main">
                   <span className="ds-row-title">{l.name || 'Untitled layout'}</span>
                   <span className="ds-row-sub">
-                    {l.zones.length} zones · {l.orientation}
+                    {plural(l.zones.length, 'zone')} · {l.orientation}
                   </span>
                 </div>
               </a>
@@ -157,7 +158,7 @@ function LayoutEditor({ layout }: { layout: Layout }) {
         </div>
       </div>
       <p className="muted small">
-        {layout.zones.length} zones · {layout.orientation} · {usedBy.length ? `Plays on ${usedBy.join(', ')}` : 'Not assigned yet. Choose it in Schedules or on a screen.'}
+        {plural(layout.zones.length, 'zone')} · {layout.orientation} · {usedBy.length ? `Plays on ${usedBy.join(', ')}` : 'Not assigned yet. Choose it in Schedules or on a screen.'}
       </p>
 
       <div className="layout-workbench">
@@ -183,25 +184,35 @@ function LayoutEditor({ layout }: { layout: Layout }) {
         <div className="form">
           {zone && <ZoneSettings layout={layout} zone={zone} />}
 
-          <div className="ds-field">
-            <span className="ds-field-label">
-              Grid · {layout.cols.length} column{layout.cols.length > 1 ? 's' : ''} × {layout.rows.length} row{layout.rows.length > 1 ? 's' : ''}
-            </span>
+          <div className="zone-settings">
+            <div className="panel-head">
+              <span className="panel-title">Grid</span>
+              <span className="muted small">
+                {plural(layout.cols.length, 'column')} × {plural(layout.rows.length, 'row')}
+              </span>
+            </div>
             <div className="track-buttons">
               <Button size="sm" disabled={layout.cols.length >= 6} onClick={() => updateLayout(layout.id, { cols: [...layout.cols, 1] })}>Add column</Button>
               <Button size="sm" disabled={layout.cols.length <= 1} onClick={() => removeLast('cols')}>Remove column</Button>
               <Button size="sm" disabled={layout.rows.length >= 6} onClick={() => updateLayout(layout.id, { rows: [...layout.rows, 1] })}>Add row</Button>
               <Button size="sm" disabled={layout.rows.length <= 1} onClick={() => removeLast('rows')}>Remove row</Button>
             </div>
-            <span className="ds-field-hint">
-              Sizes: {layout.cols.map((_, i) => `${share(layout.cols, i)}%`).join(' · ')} wide, {layout.rows.map((_, i) => `${share(layout.rows, i)}%`).join(' · ')} tall
-            </span>
+            <dl className="track-sizes">
+              <div>
+                <dt>Column widths</dt>
+                <dd>{layout.cols.map((_, i) => `${share(layout.cols, i)}%`).join(' · ')}</dd>
+              </div>
+              <div>
+                <dt>Row heights</dt>
+                <dd>{layout.rows.map((_, i) => `${share(layout.rows, i)}%`).join(' · ')}</dd>
+              </div>
+            </dl>
+            <label className="slider">
+              <span>Spacing</span>
+              <input type="range" min={0} max={3} step={0.2} value={layout.gap} onChange={(e) => updateLayout(layout.id, { gap: Number(e.target.value) })} />
+              <output>{spacingName(layout.gap)}</output>
+            </label>
           </div>
-          <label className="slider">
-            <span>Spacing</span>
-            <input type="range" min={0} max={3} step={0.2} value={layout.gap} onChange={(e) => updateLayout(layout.id, { gap: Number(e.target.value) })} />
-            <output>{layout.gap ? layout.gap.toFixed(1) : 'None'}</output>
-          </label>
 
           <div className="danger-zone">
             {confirm ? (
@@ -240,7 +251,8 @@ function LayoutEditor({ layout }: { layout: Layout }) {
   );
 }
 
-const share = (a: number[], i: number) => Math.round((a[i] / a.reduce((t, v) => t + v, 0)) * 100);
+const spacingName = (g: number) => (g === 0 ? 'None' : g <= 0.8 ? 'Thin' : g <= 1.6 ? 'Medium' : 'Wide');
+const share = (a: number[], i: number) => percentages(a)[i];
 
 function ZoneSettings({ layout, zone }: { layout: Layout; zone: Zone }) {
   const state = useStore();
@@ -249,11 +261,14 @@ function ZoneSettings({ layout, zone }: { layout: Layout; zone: Zone }) {
   const warning = zoneWarning(state, layout, zone);
   return (
     <div className="zone-settings">
-      <div className="zone-settings-head">
-        <TextField label="Zone name" value={zone.name} onChange={(e) => set({ name: e.target.value })} />
+      <div className="panel-head">
+        <span className="panel-title">Selected zone</span>
         <span className="muted small zone-shape">
           {shapeName(aspect)} · {aspect >= 1 ? `${aspect.toFixed(1)}:1` : `1:${(1 / aspect).toFixed(1)}`}
         </span>
+      </div>
+      <div className="zone-settings-head">
+        <TextField label="Zone name" value={zone.name} onChange={(e) => set({ name: e.target.value })} />
       </div>
       <div className="ds-field">
         <span className="ds-field-label">Shows</span>
@@ -270,7 +285,7 @@ function ZoneSettings({ layout, zone }: { layout: Layout; zone: Zone }) {
             <option value="">Choose a playlist</option>
             {state.playlists.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} ({p.items.length} items)
+                {p.name} ({plural(p.items.length, 'item')})
               </option>
             ))}
           </Select>
@@ -286,12 +301,14 @@ function ZoneSettings({ layout, zone }: { layout: Layout; zone: Zone }) {
               ]}
             />
           </div>
-          <Switch checked={!!zone.adaptive} onChange={(adaptive) => set({ adaptive })} label="Adapt to content" />
-          <span className="ds-field-hint">
+          <div className="switch-field">
+            <Switch checked={!!zone.adaptive} onChange={(adaptive) => set({ adaptive })} label="Adapt to content" />
+            <span className="ds-field-hint">
             {zone.adaptive
               ? 'Between slides, this zone grows or shrinks (up to 2×) to fit each item’s shape; neighbouring zones give way. Uses the size of each image or video.'
               : 'Off: the zone keeps its size, and items are cropped or letterboxed to fit.'}
-          </span>
+            </span>
+          </div>
           {warning && <p className="warning-note">{warning}</p>}
         </>
       )}
@@ -303,10 +320,10 @@ function ZoneSettings({ layout, zone }: { layout: Layout; zone: Zone }) {
         <div className="zone-position">
           {(
             [
-              ['From column', 'c', layout.cols.length],
-              ['Columns wide', 'cs', layout.cols.length],
-              ['From row', 'r', layout.rows.length],
-              ['Rows tall', 'rs', layout.rows.length],
+              ['Start column', 'c', layout.cols.length],
+              ['Width (columns)', 'cs', layout.cols.length],
+              ['Start row', 'r', layout.rows.length],
+              ['Height (rows)', 'rs', layout.rows.length],
             ] as const
           ).map(([label, key, max]) => (
             <Select

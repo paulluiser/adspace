@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { plural } from '../lib/format';
 import { useStore } from '../lib/store';
 import { addToPlaylist, createPlaylist, deletePlaylist, updatePlaylist } from '../lib/actions';
 import { formatDuration, playlistSeconds } from '../lib/schedule';
@@ -43,7 +44,7 @@ export function PlaylistsPage({ selectedId }: { selectedId?: string }) {
               <div className="ds-row-main">
                 <span className="ds-row-title">{p.name || 'Untitled playlist'}</span>
                 <span className="ds-row-sub">
-                  {p.items.length} items · {formatDuration(playlistSeconds(p))}
+                  {plural(p.items.length, 'item')} · {formatDuration(playlistSeconds(p))}
                 </span>
               </div>
             </a>
@@ -112,7 +113,7 @@ function PlaylistEditor({ playlist }: { playlist: Playlist }) {
       </div>
       <p className="muted small">
         <span className="pl-total">
-          {playlist.items.length} items · loops every {formatDuration(playlistSeconds(playlist))}
+          {plural(playlist.items.length, 'item')} · loops every {formatDuration(playlistSeconds(playlist))}
         </span>{' '}
         · {usedBy.length ? `Plays on ${[...new Set(usedBy)].join(', ')}` : 'Not scheduled anywhere'}
       </p>

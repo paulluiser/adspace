@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store';
 import { createGroup, createSchedule, deleteGroup, deleteSchedule, updateGroup, updateSchedule } from '../lib/actions';
-import { DAY_LETTERS, DAY_NAMES, formatDays, resolveForGroup, toMinutes } from '../lib/schedule';
+import { DAY_LETTERS, DAY_NAMES, formatDays, resolveForGroup, toMinutes, wallOf } from '../lib/schedule';
 import type { Group, Schedule, State } from '../lib/types';
 import { Button, Select, StatusPill } from '../ui/adspace';
 import { IconPlus, IconTrash } from '../ui/icons';
@@ -53,7 +53,7 @@ function GroupCard({ group, state, now }: { group: Group; state: State; now: Dat
         <div className="min0">
           <input className="title-input small-title" aria-label="Group name" value={group.name} onChange={(e) => updateGroup(group.id, { name: e.target.value })} />
           <p className="muted small">
-            {screens.length ? `${screens.length} screen${screens.length > 1 ? 's' : ''}: ${screens.map((s) => (s.playlistOverride ? `${s.name} (own playlist)` : s.name)).join(', ')}` : 'No screens in this group'}
+            {screens.length ? `${screens.length} screen${screens.length > 1 ? 's' : ''}: ${screens.map((s) => (wallOf(state, s.id) ? `${s.name} (video wall)` : s.playlistOverride ? `${s.name} (own playlist)` : s.name)).join(', ')}` : 'No screens in this group'}
           </p>
         </div>
         <div className="now-playing">

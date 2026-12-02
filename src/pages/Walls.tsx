@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { plural } from '../lib/format';
 import { useStore } from '../lib/store';
 import { assignTile, createWall, deleteWall, updateWall } from '../lib/actions';
 import { contentById } from '../lib/layouts';
@@ -59,7 +60,7 @@ export function WallsPage({ selectedId }: { selectedId?: string }) {
                 <div className="ds-row-main">
                   <span className="ds-row-title">{w.name || 'Untitled wall'}</span>
                   <span className="ds-row-sub">
-                    {w.cols} × {w.rows} · {Object.keys(w.tiles).filter((k) => isInside(w, k)).length} of {w.cols * w.rows} tiles set
+                    {w.cols} × {w.rows} · {Object.keys(w.tiles).filter((k) => isInside(w, k)).length} of {plural(w.cols * w.rows, 'tile')} set
                   </span>
                 </div>
               </a>
@@ -124,7 +125,7 @@ function WallEditor({ wall }: { wall: Wall }) {
         </div>
       </div>
       <p className="muted small">
-        {online.length} of {wall.cols * wall.rows} tiles online
+        {online.length} of {plural(wall.cols * wall.rows, 'tile')} online
         {unassigned ? ` · ${unassigned} tile${unassigned > 1 ? 's' : ''} without a screen` : ''} · {content ? `Plays ${content.name}${content.type === 'layout' ? ' (layout)' : ''}` : 'Nothing set to play'}
       </p>
 
@@ -190,11 +191,13 @@ function WallEditor({ wall }: { wall: Wall }) {
 
         <div className="form">
           <span className="ds-field-label">Screens on each tile</span>
-          <div className="tile-assign" style={{ gridTemplateColumns: `repeat(${wall.cols}, minmax(0, 1fr))` }}>
+          <div className="tile-assign">
             {tiles.map((t) => (
               <div key={t.n} className="tile-cell">
                 <span className="tile-cell-head">
-                  Tile {t.n}
+                  <span>
+                    Tile {t.n} <span className="muted tile-pos">· column {t.c + 1}, row {t.r + 1}</span>
+                  </span>
                   {t.status && <StatusPill status={t.status}>{t.status === 'online' ? 'Online' : t.status === 'stale' ? 'Not reporting' : t.status === 'idle' ? 'Not connected' : 'Offline'}</StatusPill>}
                 </span>
                 <select
