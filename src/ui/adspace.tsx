@@ -67,9 +67,9 @@ export function Switch(p: { checked: boolean; onChange: (v: boolean) => void; la
   );
 }
 
-const STATUS_WORD = { online: 'Online', warning: 'Warning', offline: 'Offline', idle: 'Not connected' };
+const STATUS_WORD = { online: 'Online', warning: 'Warning', stale: 'Not reporting', offline: 'Offline', idle: 'Not connected' };
 export function StatusPill({ status, children }: { status: keyof typeof STATUS_WORD; children?: ReactNode }) {
-  return <span className={cx('ds-pill', `ds-pill-${status}`)}>{children ?? STATUS_WORD[status]}</span>;
+  return <span className={cx('ds-pill', `ds-pill-${status === 'stale' ? 'warning' : status}`)}>{children ?? STATUS_WORD[status]}</span>;
 }
 
 export function GroupedList(p: { header?: ReactNode; footer?: ReactNode; children: ReactNode }) {

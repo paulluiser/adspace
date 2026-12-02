@@ -71,4 +71,8 @@ export interface Heartbeat {
   instances?: Record<string, number>;
   /** The last player tab closed. */
   left?: boolean;
+  /** Media saved on the device for offline play. */
+  offline?: { cached: number; needed: number };
+  /** The most recent stretch when the screen couldn't reach AdSpace, reported once it reconnected. */
+  lastOutage?: { from: number; to: number; plays: number };
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { flush, useStore } from '../lib/store';
-import { claimPairingCode, deviceCount, lastSeen, playerLink, screenWarning, sendCommand, statusOf, useHeartbeats, type CommandType } from '../lib/live';
+import { claimPairingCode, deviceCount, lastSeen, offlineReadiness, outageSummary, playerLink, screenWarning, sendCommand, statusOf, useHeartbeats, type CommandType } from '../lib/live';
 import { ApiError } from '../lib/api';
 import { resolveForScreen } from '../lib/schedule';
 import { createScreen, deleteScreen, updateScreen } from '../lib/actions';
@@ -77,7 +77,7 @@ export function ScreensPage({ selectedId }: { selectedId?: string }) {
                   const hb = readHb(s.id);
                   const status = statusOf(hb, now);
                   const res = resolveForScreen(state, s);
-                  const live = status === 'online' && hb?.mediaId ? mediaById.get(hb.mediaId) : undefined;
+                  const live = (status === 'online' || status === 'stale') && hb?.mediaId ? mediaById.get(hb.mediaId) : undefined;
                   return (
                     <ListRow
                       key={s.id}
@@ -111,7 +111,7 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
   const hb = readHb(screen.id);
   const status = statusOf(hb);
   const res = resolveForScreen(state, screen);
-  const live = status === 'online' && hb?.mediaId ? state.media.find((m) => m.id === hb.mediaId) : undefined;
+  const live = (status === 'online' || status === 'stale') && hb?.mediaId ? state.media.find((m) => m.id === hb.mediaId) : undefined;
   const [confirm, setConfirm] = useState(false);
 
   return (
@@ -132,6 +132,12 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
                   : lastSeen(hb)}
               </span>
             </div>
+            {(offlineReadiness(hb) || outageSummary(hb)) && (
+              <div className="detail-notes">
+                {offlineReadiness(hb) && <p className="small">{offlineReadiness(hb)}</p>}
+                {outageSummary(hb) && <p className="small muted">{outageSummary(hb)}</p>}
+              </div>
+            )}
             {deviceCount(hb) > 1 && (
               <p className="warning-note" role="status">
                 This screen is open on {deviceCount(hb)} devices or tabs. Closing one keeps it online until the last one closes. Close the extras, or remove and re-pair the screen.
@@ -208,7 +214,7 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
                       const name = screen.name;
                       close();
                       setTimeout(() => deleteScreen(screen.id), 180);
-                      toast(`Removed ${name}`);
+                      toast(status === 'online' ? `Removed ${name}. Its player returns to the pairing screen.` : `Removed ${name}. It stops playing as soon as it next connects.`);
                     }}
                   >
                     Remove

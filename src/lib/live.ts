@@ -9,11 +9,42 @@ import { getHeartbeat, subscribeStore } from './store';
  */
 export const ONLINE_MS = 12_000;
 
-export type ScreenStatus = 'online' | 'offline' | 'idle';
+/**
+ * - online: checked in within the last 12 seconds
+ * - stale: went quiet without closing. The network or our servers may be down, but
+ *   the screen is most likely still playing its saved content. Never turns into
+ *   "offline" by itself: only a closed player or a removed screen is offline.
+ * - offline: the player was closed
+ * - idle: never connected
+ */
+export type ScreenStatus = 'online' | 'stale' | 'offline' | 'idle';
 export function statusOf(hb: Heartbeat | null, now = Date.now()): ScreenStatus {
   if (!hb) return 'idle';
   if (hb.left) return 'offline';
-  return now - hb.at < ONLINE_MS ? 'online' : 'offline';
+  return now - hb.at < ONLINE_MS ? 'online' : 'stale';
+}
+
+const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const span = (ms: number) => {
+  const m = Math.round(ms / 60_000);
+  if (m < 1) return `${Math.max(1, Math.round(ms / 1000))}s`;
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+};
+
+/** "Saved for offline: 12 of 12 files", or null when unknown. */
+export function offlineReadiness(hb: Heartbeat | null) {
+  const o = hb?.offline;
+  if (!o || !o.needed) return null;
+  return o.cached >= o.needed ? `Ready offline · all ${o.needed} files saved` : `Saving for offline · ${o.cached} of ${o.needed} files`;
+}
+
+/** "Lost connection 2:04–2:22 pm (18 min) and kept playing: 41 slides shown." */
+export function outageSummary(hb: Heartbeat | null) {
+  const o = hb?.lastOutage;
+  if (!o) return null;
+  return `Last cut off ${clock(o.from)}–${clock(o.to)} (${span(o.to - o.from)}) and kept playing: ${o.plays} slide${o.plays === 1 ? '' : 's'} shown.`;
 }
 
 /** How many player tabs are playing this screen right now. */
@@ -33,9 +64,10 @@ export function screenWarning(hb: Heartbeat | null, now = Date.now()): string | 
 
 export function lastSeen(hb: Heartbeat | null, now = Date.now()) {
   if (!hb) return 'Never connected';
-  const label = hb.left ? 'Disconnected' : 'Last seen';
+  if (!hb.left && now - hb.at >= ONLINE_MS) return `Not reporting since ${clock(hb.at)} · likely still playing saved content`;
+  const label = hb.left ? 'Player closed' : 'Last seen';
   const s = Math.max(0, Math.round((now - hb.at) / 1000));
-  if (s < 10) return hb.left ? 'Disconnected just now' : 'Last seen just now';
+  if (s < 10) return hb.left ? 'Player closed just now' : 'Last seen just now';
   if (s < 60) return `${label} ${s}s ago`;
   const m = Math.round(s / 60);
   if (m < 60) return `${label} ${m} min ago`;

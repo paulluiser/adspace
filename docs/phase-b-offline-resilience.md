@@ -1,6 +1,6 @@
 # Phase B — Offline resilience
 
-Status: **planned, not started** (set aside 2 December 2026).
+Status: **implemented** (2 December 2026). Remote hardware control (volume, power, always-on full screen) is out of scope; it needs a device wrapper app (planned as Phase 3).
 
 ## Goal
 
@@ -51,8 +51,22 @@ A screen keeps playing no matter what happens to the network or our servers. It 
 - iPhones and iPads can clear stored files after weeks of no use.
 - Large videos need enough free storage on the device.
 
-## Open decisions
-1. Offline badge on screens: hide from the audience (recommended), or keep a small one for staff?
-2. When "Not reporting" becomes "Offline": 1 hour, 24 hours, or never (only on goodbye or removal)?
-3. Web-page slides when offline: skip them, or show a fallback slide?
-4. Scope: all three parts, or part 1 plus the amber status first?
+## Decisions taken
+1. Offline badge on screens: **hidden** from the audience; the admin sees connection status instead.
+2. "Not reporting" never turns into "Offline" by itself. Only a closed player (goodbye signal) or a removed screen is offline.
+3. Web-page slides are **skipped** while a screen is offline.
+4. Scope: **all three parts** built together.
+
+## What was built
+- `src/lib/offline.ts`: works out which files a screen needs, downloads them into Cache Storage, and removes ones it no longer needs.
+- `src/lib/store.ts`: new content waits until its media is saved, then switches (after 3 failed tries it switches anyway). First-ever content shows immediately.
+- `public/sw.js`: the app opens offline (network first, falling back to saved copies); media is served from the device, with Range support for videos.
+- `src/pages/Player.tsx`: retries back off to 30 s while offline, a watchdog restarts frozen playback, a crash guard restarts the player, no offline badge, and an outage record that survives reloads and is reported on reconnect.
+- `api/player.ts`: stores offline readiness and the last outage with each heartbeat.
+- Admin: an amber "Not reporting" status, "Ready offline · all N files saved", the last outage summary, and a message when a screen is removed while offline.
+
+## Verified locally
+- Server stopped: the screen kept rotating ads, with no badge.
+- Player reloaded while the server was down: it reopened and kept playing from saved content.
+- Server restarted: the player reconnected on its own and reported the outage and slides played.
+- A screen that went silent without closing showed "Not reporting", not "Offline".

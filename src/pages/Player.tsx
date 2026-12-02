@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { hasState, loadPlayerCache, playerGoodbye, playerSync, useStore, type PlayerCommand } from '../lib/store';
+import { Component, type ReactNode } from 'react';
+import { hasState, loadPlayerCache, playerGoodbye, playerSync, preparePlaying, setPlayerPrepare, useStore, type PlayerCommand } from '../lib/store';
+import { cleanupMedia, neededUrls, prepareMedia, requestPersistentStorage, type Readiness } from '../lib/offline';
 import { PAIR_TTL_MS, pollPairing, requestPairingCode } from '../lib/live';
 import { resolveForScreen } from '../lib/schedule';
 import { PlaylistPlayer } from '../components/PlaylistPlayer';
@@ -31,6 +33,23 @@ const saveDevice = (t: string | null) => {
   }
 };
 
+const OUTAGE = 'adspace.outage';
+function readOutage(): { since: number; plays: number } | null {
+  try {
+    return JSON.parse(localStorage.getItem(OUTAGE) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+function saveOutage(o: { since: number; plays: number } | null) {
+  try {
+    if (o) localStorage.setItem(OUTAGE, JSON.stringify(o));
+    else localStorage.removeItem(OUTAGE);
+  } catch {
+    /* storage blocked */
+  }
+}
+
 export function PlayerPage({ param }: { param?: string }) {
   const token = param === 'new' ? null : param ?? readDevice();
 
@@ -39,7 +58,11 @@ export function PlayerPage({ param }: { param?: string }) {
   }, []);
 
   if (!token) return <Pairing />;
-  return <Playback key={token} token={token} />;
+  return (
+    <Recover>
+      <Playback key={token} token={token} />
+    </Recover>
+  );
 }
 
 function Pairing() {
@@ -122,6 +145,31 @@ function Playback({ token }: { token: string }) {
   const syncNow = useRef<() => void>(() => {});
   const seen = useRef(new Set<string>());
   const instance = useRef(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2));
+  const readiness = useRef<Readiness>({ cached: 0, needed: 0 });
+  // The outage record survives reloads, so a screen that restarts while cut off still reports the whole stretch.
+  const outage = useRef<{ since: number; plays: number } | null>(readOutage());
+  const lastItemAt = useRef(Date.now());
+
+  // Download every file this screen needs before new content goes live; drop files it no longer needs.
+  useEffect(() => {
+    requestPersistentStorage();
+    setPlayerPrepare(async (s) => {
+      const urls = neededUrls(s, screenId);
+      const r = await prepareMedia(urls, (p) => (readiness.current = p));
+      readiness.current = r;
+      if (r.cached === r.needed) cleanupMedia(urls).catch(() => {});
+      return r.cached === r.needed;
+    });
+    preparePlaying().catch(() => {});
+  }, [screenId]);
+
+  // Watchdog: if nothing has advanced for 5 minutes, restart the player (it reopens from saved content).
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (Date.now() - lastItemAt.current > 5 * 60_000) window.location.reload();
+    }, 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   // Poll the server: heartbeat out, updates and commands back.
   useEffect(() => {
@@ -129,10 +177,17 @@ function Playback({ token }: { token: string }) {
     if (hasState()) setReady(true);
     let alive = true;
     let timer: number | undefined;
+    let failures = 0;
     const tick = async () => {
       window.clearTimeout(timer);
+      // While cut off, keep a note of how long and how much played, and send it once back online.
+      const o = outage.current;
+      const report = o && Date.now() - o.since > 15_000 ? { ms: Date.now() - o.since, plays: o.plays } : undefined;
       try {
-        const res = await playerSync(token, instance.current, {
+        const res = await playerSync(
+          token,
+          instance.current,
+          {
           playlistId: meta.current.playlistId,
           mediaId: mediaId.current,
           source: meta.current.source,
@@ -141,9 +196,15 @@ function Playback({ token }: { token: string }) {
           online: navigator.onLine,
           fullscreen: !!document.fullscreenElement,
           visible: document.visibilityState === 'visible',
-        });
+          offline: { ...readiness.current },
+          },
+          report,
+        );
         if (!alive) return;
         setOnline(true);
+        failures = 0;
+        outage.current = null;
+        saveOutage(null);
         if (res.unpaired) {
           if (readDevice() === token) saveDevice(null);
           window.location.hash = '#/player/new';
@@ -152,21 +213,29 @@ function Playback({ token }: { token: string }) {
         setReady(hasState());
         res.commands.forEach(run);
       } catch {
-        if (alive) setOnline(false);
+        if (!alive) return;
+        setOnline(false);
+        failures++;
+        outage.current ??= { since: Date.now(), plays: 0 };
+        saveOutage(outage.current);
       }
-      if (alive) timer = window.setTimeout(tick, 3500);
+      // Back off while the network or server is down: 3.5s, 7s, 14s… up to 30s.
+      if (alive) timer = window.setTimeout(tick, Math.min(30_000, 3500 * 2 ** Math.min(failures, 4)));
     };
     syncNow.current = () => void tick();
     tick();
     // Report closing right away, and report hide/show without waiting for the next poll.
     const bye = () => playerGoodbye(token, instance.current);
     const onVisibility = () => void tick();
+    const onOnline = () => void tick();
     window.addEventListener('pagehide', bye);
+    window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       alive = false;
       window.clearTimeout(timer);
       window.removeEventListener('pagehide', bye);
+      window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisibility);
       bye();
     };
@@ -239,7 +308,13 @@ function Playback({ token }: { token: string }) {
       needTap={needTap}
       onTap={() => enterFullscreen(true)}
       notice={notice}
+      onAlive={() => (lastItemAt.current = Date.now())}
       onItem={(id, playlistId, source) => {
+        if (id && id !== mediaId.current && outage.current) {
+          outage.current.plays++;
+          saveOutage(outage.current);
+        }
+        lastItemAt.current = Date.now();
         mediaId.current = id;
         meta.current = { playlistId, source };
       }}
@@ -255,6 +330,7 @@ function PlaybackStage(p: {
   needTap: boolean;
   onTap: () => void;
   notice: string;
+  onAlive: () => void;
   onItem: (mediaId: string | null, playlistId: string | null, source: 'schedule' | 'default' | 'none') => void;
 }) {
   const state = useStore();
@@ -274,11 +350,13 @@ function PlaybackStage(p: {
   if (!screen) return <div className="player stage-full" />;
   const res = resolveForScreen(state, screen);
   if (!res.playlist) p.onItem(null, null, 'none');
+  // A playlist that never advances (one slide, or nothing scheduled) still counts as alive for the watchdog.
+  if (!res.playlist || res.playlist.items.length < 2) p.onAlive();
 
   return (
     <div className="player stage-full" onDoubleClick={p.onTap}>
       {res.playlist ? (
-        <PlaylistPlayer playlist={res.playlist} media={state.media} onItem={(id) => p.onItem(id, res.playlist!.id, res.source)} />
+        <PlaylistPlayer playlist={res.playlist} media={state.media} skipWeb={!p.online} onItem={(id) => p.onItem(id, res.playlist!.id, res.source)} />
       ) : (
         <div className="player-idle">
           <Mark />
@@ -302,8 +380,22 @@ function PlaybackStage(p: {
         </button>
       )}
       {p.notice && <div className="player-notice" role="status">{p.notice}</div>}
-      {!p.online && <div className="offline-badge">Offline · playing saved content</div>}
+      {/* No offline badge: the audience shouldn't see connection problems. The admin sees them instead. */}
       <div className="player-hint">Double-click for full screen</div>
     </div>
   );
+}
+
+/** If anything in the player crashes, show nothing alarming and restart from saved content. */
+class Recover extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    window.setTimeout(() => window.location.reload(), 5000);
+  }
+  render() {
+    return this.state.failed ? <div className="player stage-full" /> : this.props.children;
+  }
 }

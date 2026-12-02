@@ -15,7 +15,7 @@ type Stored = Record<string, unknown> & { at: number; instances?: Record<string,
  */
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as
-    | { token?: string; v?: number; hb?: Record<string, unknown>; instance?: string; bye?: boolean }
+    | { token?: string; v?: number; hb?: Record<string, unknown>; instance?: string; bye?: boolean; report?: { ms?: number; plays?: number } }
     | null;
   const screenId = screenFromToken(body?.token);
   if (!screenId) return error('Unknown screen', 401);
@@ -40,7 +40,13 @@ export async function POST(req: Request) {
   }
 
   instances[instance] = now;
-  await kv.hset('hb', screenId, JSON.stringify({ ...(body?.hb ?? {}), at: now, instances, left: false }));
+  // A screen that was cut off reports how long, and how many slides it kept playing meanwhile.
+  const r = body?.report;
+  const lastOutage =
+    r && typeof r.ms === 'number' && r.ms > 0 && r.ms < 30 * 86_400_000
+      ? { from: now - r.ms, to: now, plays: Math.max(0, Math.round(Number(r.plays) || 0)) }
+      : prev?.lastOutage;
+  await kv.hset('hb', screenId, JSON.stringify({ ...(body?.hb ?? {}), at: now, instances, left: false, lastOutage }));
 
   const [version, commands] = await Promise.all([currentVersion(), takeCommands(screenId)]);
   if (version && version === body?.v) return json({ screenId, version, commands });

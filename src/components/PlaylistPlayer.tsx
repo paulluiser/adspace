@@ -11,16 +11,20 @@ export function PlaylistPlayer({
   playlist,
   media,
   onItem,
+  skipWeb = false,
 }: {
   playlist: Playlist;
   media: Media[];
   onItem?: (mediaId: string) => void;
+  /** Leave out web-page slides (used while the screen is offline, where they'd show blank). */
+  skipWeb?: boolean;
 }) {
   const byId = useMemo(() => new Map(media.map((m) => [m.id, m])), [media]);
-  const items = playlist.items;
+  const all = playlist.items;
+  const items = useMemo(() => (skipWeb ? all.filter((i) => byId.get(i.mediaId)?.kind !== 'web') : all), [all, byId, skipWeb]);
   const [index, setIndex] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
-  const epoch = `${playlist.id}:${playlist.updatedAt}`;
+  const epoch = `${playlist.id}:${playlist.updatedAt}:${skipWeb ? 'offline' : 'online'}`;
   const onItemRef = useRef(onItem);
   onItemRef.current = onItem;
 

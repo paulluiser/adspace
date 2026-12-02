@@ -11,7 +11,9 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Offline shell for players (production build only; the dev server's hot reload and a service worker don't mix).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// Service worker: lets players start and keep playing with no network.
+// In development it's only registered by players, so the admin keeps normal hot reload.
+const isPlayer = location.hash.startsWith('#/player');
+if ('serviceWorker' in navigator && (import.meta.env.PROD || isPlayer)) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }

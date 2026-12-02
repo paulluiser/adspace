@@ -20,7 +20,8 @@ export function Overview() {
 
   const alerts = [
     ...rows.filter((r) => r.warning).map((r) => ({ tone: 'warning' as const, text: `${r.screen.name}: ${r.warning!.toLowerCase()}`, meta: r.warning!.startsWith('Open on') ? 'Close the extra player tabs so only one device shows this screen' : 'It may not be visible on the display' })),
-    ...rows.filter((r) => r.status === 'offline').map((r) => ({ tone: 'offline' as const, text: `${r.screen.name} went offline`, meta: `${lastSeen(r.hb, now)}` })),
+    ...rows.filter((r) => r.status === 'stale').map((r) => ({ tone: 'warning' as const, text: `${r.screen.name} isn’t reporting`, meta: lastSeen(r.hb, now) })),
+    ...rows.filter((r) => r.status === 'offline').map((r) => ({ tone: 'offline' as const, text: `${r.screen.name}: player closed`, meta: lastSeen(r.hb, now) })),
     ...state.groups
       .filter((g) => state.screens.some((s) => s.groupId === g.id))
       .filter((g) => !rows.find((r) => r.screen.groupId === g.id)?.resolution.playlist)
@@ -72,9 +73,9 @@ export function Overview() {
           <h2 className="section-title">Live screens</h2>
           <div className="screen-grid stagger">
             {rows.map(({ screen, hb, status, warning, resolution }) => {
-              const live = status === 'online' && hb?.mediaId ? mediaById.get(hb.mediaId) : undefined;
+              const live = (status === 'online' || status === 'stale') && hb?.mediaId ? mediaById.get(hb.mediaId) : undefined;
               return (
-                <a key={screen.id} className="screen-card" href={`#/screens/${screen.id}`} aria-label={`${screen.name}, ${status === 'online' ? 'online' : status === 'idle' ? 'not connected' : 'offline'}`}>
+                <a key={screen.id} className="screen-card" href={`#/screens/${screen.id}`} aria-label={`${screen.name}, ${status === 'online' ? 'online' : status === 'stale' ? 'not reporting' : status === 'idle' ? 'not connected' : 'offline'}`}>
                   <div className="frame">
                   <Stage orientation={screen.orientation} className={status !== 'online' ? 'stage-dim' : ''}>
                     {live ? <Slide key={live.id} media={live} /> : <div className="stage-empty">{status === 'idle' ? 'Not connected' : 'Offline'}</div>}

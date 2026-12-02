@@ -76,7 +76,8 @@ function applyHeartbeats(hb: Record<string, HbWire>) {
     const shift = at - h.at;
     const instances: Record<string, number> = {};
     for (const [k, t] of Object.entries(h.instances ?? {})) instances[k] = t + shift;
-    heartbeats.set(id, { ...h, at, instances });
+    const lastOutage = h.lastOutage ? { ...h.lastOutage, from: h.lastOutage.from + shift, to: h.lastOutage.to + shift } : undefined;
+    heartbeats.set(id, { ...h, at, instances, lastOutage });
   }
 }
 
@@ -128,25 +129,68 @@ export function loadPlayerCache() {
   }
 }
 
-export async function playerSync(token: string, instance: string, hb: Omit<Heartbeat, 'at'>) {
+/**
+ * New content waits here until its media is downloaded, so a screen never
+ * switches to a playlist it can't play offline. `prepare` downloads the files
+ * and reports whether everything is saved.
+ */
+let pending: { state: State; version: number; attempts: number } | null = null;
+let preparing = false;
+type Prepare = (s: State) => Promise<boolean>;
+let prepare: Prepare = async () => true;
+export const setPlayerPrepare = (fn: Prepare) => {
+  prepare = fn;
+};
+
+function activate(next: State, nextVersion: number) {
+  state = next;
+  version = nextVersion;
+  try {
+    localStorage.setItem(CACHE, JSON.stringify(next));
+  } catch {
+    /* storage full */
+  }
+  emit();
+}
+
+async function applyPending() {
+  if (!pending || preparing) return;
+  preparing = true;
+  const p = pending;
+  try {
+    // First content ever: show it now and download in the background.
+    if (!state) {
+      activate(p.state, p.version);
+      pending = null;
+      await prepare(p.state);
+      return;
+    }
+    const ready = await prepare(p.state);
+    p.attempts++;
+    // Switch once everything is saved. After 3 tries, switch anyway so a deleted or broken file can't block updates.
+    if (pending === p && (ready || p.attempts >= 3)) {
+      activate(p.state, p.version);
+      pending = null;
+    }
+  } finally {
+    preparing = false;
+  }
+}
+
+export async function playerSync(token: string, instance: string, hb: Omit<Heartbeat, 'at'>, report?: { ms: number; plays: number }) {
   const res = await api<{ unpaired?: boolean; version?: number; state?: State; commands?: PlayerCommand[] }>('/api/player', {
     method: 'POST',
     admin: false,
-    body: JSON.stringify({ token, v: version, hb, instance }),
+    body: JSON.stringify({ token, v: pending?.version ?? version, hb, instance, report }),
   });
   if (res.unpaired) return { unpaired: true, commands: [] as PlayerCommand[] };
-  if (res.state) {
-    state = res.state;
-    version = res.version ?? 0;
-    try {
-      localStorage.setItem(CACHE, JSON.stringify(res.state));
-    } catch {
-      /* storage full */
-    }
-    emit();
-  }
+  if (res.state) pending = { state: res.state, version: res.version ?? 0, attempts: 0 };
+  void applyPending();
   return { unpaired: false, commands: res.commands ?? [] };
 }
+
+/** Re-check saved media for the content already playing (e.g. after the browser cleared some). */
+export const preparePlaying = () => (state ? prepare(state) : Promise.resolve(true));
 
 /** Tell the server this player tab is closing, so the screen shows offline right away. */
 export function playerGoodbye(token: string, instance: string) {
