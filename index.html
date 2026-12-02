@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>AdSpace</title>
+    <meta name="description" content="Run every screen from one place." />
+    <meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B0C14" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:title" content="AdSpace" />
+    <meta property="og:description" content="Run every screen from one place." />
+    <meta property="og:image" content="/og-image.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@800&display=swap" />
+    <style>
+      /* Loading screen: shown on every load, before the app's own CSS arrives. */
+      #splash {
+        --s-bg: #f7f6f2; --s-ink: #111322; --s-cobalt: #2b4bff; --s-sun: #ffc93c;
+        position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+        background: var(--s-bg); transition: opacity .32s cubic-bezier(.4,0,1,1), visibility 0s linear .32s;
+        animation: splash-failsafe 0s linear 6s forwards;
+      }
+      @media (prefers-color-scheme: dark) { #splash { --s-bg: #0b0c14; --s-ink: #f7f6f2; } }
+      #splash.done { opacity: 0; visibility: hidden; }
+      #splash.done .splash-lockup { transform: translateY(-6px) scale(.98); }
+      .splash-lockup { display: flex; align-items: center; gap: 18px; transition: transform .32s cubic-bezier(.4,0,1,1); }
+      .splash-mark { width: 88px; height: 66px; overflow: visible; animation: mark-in .62s cubic-bezier(.34,1.56,.64,1) both; transform-origin: 50% 60%; }
+      .splash-mark .screen { fill: var(--s-cobalt); }
+      .splash-mark .flap {
+        fill: var(--s-cobalt); transform-origin: 0 0;
+        animation: peel .64s .42s both, peel-color .64s .42s step-end both;
+      }
+      .splash-word {
+        font: 800 46px/1 "Montserrat", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+        letter-spacing: -0.02em; color: var(--s-ink);
+        clip-path: inset(0 100% 0 0); animation: word-in .56s .78s cubic-bezier(.2,.8,.2,1) both;
+      }
+      .splash-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      @keyframes mark-in { from { opacity: 0; transform: scale(.55) rotate(-8deg); } to { opacity: 1; transform: none; } }
+      /* The corner flips over its diagonal: seen head-on, a flip is a scale through zero. */
+      @keyframes peel {
+        0% { transform: scaleY(1); animation-timing-function: cubic-bezier(.5,0,.9,.5); }
+        50% { transform: scaleY(0); animation-timing-function: cubic-bezier(.1,.5,.3,1.25); }
+        100% { transform: scaleY(-1); }
+      }
+      @keyframes peel-color { 0% { fill: var(--s-cobalt); } 50%, 100% { fill: var(--s-sun); } }
+      @keyframes word-in { from { clip-path: inset(0 100% 0 0); transform: translateX(-8px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+      @keyframes splash-failsafe { to { opacity: 0; visibility: hidden; } }
+      @media (max-width: 480px) { .splash-mark { width: 64px; height: 48px; } .splash-word { font-size: 34px; } .splash-lockup { gap: 12px; } }
+      @media (prefers-reduced-motion: reduce) {
+        .splash-mark, .splash-word { animation: none; clip-path: none; }
+        .splash-mark .flap { animation: none; transform: scaleY(-1); fill: var(--s-sun); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="splash" role="status">
+      <div class="splash-lockup" aria-hidden="true">
+        <svg class="splash-mark" viewBox="0 0 160 120">
+          <path class="screen" d="M24 0H112L160 48V96A24 24 0 0 1 136 120H24A24 24 0 0 1 0 96V24A24 24 0 0 1 24 0Z" />
+          <g transform="translate(136 24) rotate(45)"><path class="flap" d="M-33.94 0H33.94L0 -33.94Z" /></g>
+        </svg>
+        <span class="splash-word">AdSpace</span>
+      </div>
+      <span class="splash-sr">Loading AdSpace</span>
+    </div>
+    <script>
+      // The app calls this once it has rendered; the splash stays long enough for the animation to land.
+      window.__hideSplash = function () {
+        var el = document.getElementById('splash');
+        if (!el || el.classList.contains('done')) return;
+        var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var wait = Math.max(0, (reduced ? 350 : 1650) - performance.now());
+        setTimeout(function () {
+          el.classList.add('done');
+          setTimeout(function () { el.remove(); }, 400);
+        }, wait);
+      };
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

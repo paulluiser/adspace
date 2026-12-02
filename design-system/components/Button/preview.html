@@ -1,0 +1,23 @@
+<!-- @dsCard group="Actions" height=120 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Button — preview</title>
+<style>body{margin:0;background:var(--bg);font-family:var(--font-sans)} .row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;padding:var(--space-4)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+  var L = window.AdSpace, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', null,
+    h('div', { className: 'row' },
+      h(L.Button, { variant: 'filled' }, 'Publish'),
+      h(L.Button, { variant: 'tinted' }, 'Preview'),
+      h(L.Button, null, 'Duplicate'),
+      h(L.Button, { variant: 'plain' }, 'Edit'),
+      h(L.Button, { variant: 'destructive' }, 'Unpair')),
+    h('div', { className: 'row' },
+      h(L.Button, { variant: 'filled', size: 'lg' }, 'Add screen'),
+      h(L.Button, { size: 'sm' }, 'Small'),
+      h(L.Button, { variant: 'filled', disabled: true }, 'Disabled'))));
+</script>
+</body>
+</html>

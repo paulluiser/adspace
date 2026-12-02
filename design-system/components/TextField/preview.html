@@ -1,0 +1,16 @@
+<!-- @dsCard group="Inputs" height=168 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TextField — preview</title>
+<style>body{margin:0;background:var(--surface);font-family:var(--font-sans)} .wrap{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);padding:var(--space-4)} .code input{font-family:var(--font-mono);letter-spacing:.2em;text-transform:uppercase}</style></head>
+<body>
+<div id="root"></div>
+<script>
+  var L = window.AdSpace, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'wrap' },
+    h(L.TextField, { label: 'Screen name', placeholder: 'Lobby — Main wall' }),
+    h('div', { className: 'code' }, h(L.TextField, { label: 'Pairing code', placeholder: 'K7Q2XM', maxLength: 6 })),
+    h('div', { style: { gridColumn: '1 / -1' } }, h(L.TextField, { label: 'Notes', multiline: true, placeholder: 'Mounted above reception, faces the entrance.' }))));
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!-- @dsCard group="Selection" height=72 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SegmentedControl — preview</title>
+<style>body{margin:0;background:var(--bg);font-family:var(--font-sans)} .row{display:flex;gap:var(--space-4);align-items:center;padding:var(--space-4)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+  var L = window.AdSpace, h = React.createElement;
+  function Demo() {
+    var a = React.useState('grid'), b = React.useState('landscape');
+    return h('div', { className: 'row' },
+      h(L.SegmentedControl, { label: 'View', value: a[0], onChange: a[1], options: [{ value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }] }),
+      h(L.SegmentedControl, { label: 'Orientation', value: b[0], onChange: b[1], options: [{ value: 'landscape', label: 'Landscape' }, { value: 'portrait', label: 'Portrait' }] }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

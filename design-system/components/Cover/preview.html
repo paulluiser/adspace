@@ -1,0 +1,46 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AdSpace</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--label); font-family:var(--font-brand); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .cobalt { fill:var(--accent-fill); }
+  .sun { fill:var(--sunbeam); }
+  .night { fill:var(--label); }
+  .well { fill:var(--surface-sunken); }
+  .words { position:absolute; left:var(--space-8); bottom:var(--space-8); max-width:440px; }
+  .name { margin:0; font-size:96px; line-height:.95; font-weight:800; letter-spacing:-.03em; color:var(--label); }
+  .tag { margin:var(--space-3) 0 0 6px; font-family:var(--font-sans); font-size:14px; line-height:20px; color:var(--label-2); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      accent-fill 304×232 slab with its top-right corner cut (the identity hue, largest) · sunbeam fold 72×72 (the one spark) · label (Night) 128×120 tile bleeding off the right · surface-sunken 128×96 tint for relief — ≈42% of 960×288
+  arrangement one wide slab with a small Night tile and a tint stacked beside it, bottoms on one line space-8 above the edge, space-4 gutters
+  pattern     the peeled corner, from the logo motif: the slab's top-right corner folds over its diagonal into a Sunbeam triangle, repeated once small on the Night tile
+  scales      sides in space-2 multiples; gutters space-4; corners radius-xl 24 on blocks, fold sides 72 (space-12 + space-6)
+-->
+<path class="cobalt" d="M40 24H232L304 96V232A24 24 0 0 1 280 256H40A24 24 0 0 1 16 232V48A24 24 0 0 1 40 24Z"/>
+<path class="sun" d="M232 24L304 96H232Z"/>
+<rect class="well" x="320" y="24" width="176" height="96" rx="24"/>
+<path class="night" d="M344 136H440L472 168V232A24 24 0 0 1 448 256H344A24 24 0 0 1 320 232V160A24 24 0 0 1 344 136Z"/>
+<path class="sun" d="M440 136L472 168H440Z"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">AdSpace</h1>
+<p class="tag">Run every screen from one place.</p>
+</div>
+</div>
+</body>
+</html>

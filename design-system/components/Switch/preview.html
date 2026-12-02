@@ -1,0 +1,19 @@
+<!-- @dsCard group="Selection" height=72 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Switch — preview</title>
+<style>body{margin:0;background:var(--bg);font-family:var(--font-sans)} .row{display:flex;gap:var(--space-8);align-items:center;padding:var(--space-4)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+  var L = window.AdSpace, h = React.createElement;
+  function Demo() {
+    var a = React.useState(true), b = React.useState(false);
+    return h('div', { className: 'row' },
+      h(L.Switch, { checked: a[0], onChange: a[1], label: 'Show clock overlay' }),
+      h(L.Switch, { checked: b[0], onChange: b[1], label: 'Mute video' }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

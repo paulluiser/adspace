@@ -1,0 +1,17 @@
+<!-- @dsCard group="Status" height=64 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>StatusPill — preview</title>
+<style>body{margin:0;background:var(--surface);font-family:var(--font-sans)} .row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;padding:var(--space-4)}</style></head>
+<body>
+<div id="root"></div>
+<script>
+  var L = window.AdSpace, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' },
+    h(L.StatusPill, { status: 'online' }),
+    h(L.StatusPill, { status: 'warning' }, 'Nothing scheduled'),
+    h(L.StatusPill, { status: 'offline' }, 'Offline 3 min'),
+    h(L.StatusPill, { status: 'idle' })));
+</script>
+</body>
+</html>

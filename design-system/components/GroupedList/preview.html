@@ -1,0 +1,18 @@
+<!-- @dsCard group="Lists" height=232 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GroupedList — preview</title>
+<style>body{margin:0;background:var(--bg);font-family:var(--font-sans)} .wrap{padding:var(--space-4);max-width:520px} .thumb{width:40px;height:24px;border-radius:4px;background:var(--stage);flex:none}</style></head>
+<body>
+<div id="root"></div>
+<script>
+  var L = window.AdSpace, h = React.createElement;
+  function t() { return h('span', { className: 'thumb' }); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'wrap' },
+    h(L.GroupedList, { header: 'Lobby', footer: 'Screens in a group share one schedule.' },
+      h(L.ListRow, { leading: t(), title: 'Lobby — Main wall', subtitle: 'Playing Morning welcome', accessory: h(L.StatusPill, { status: 'online' }), onClick: function () {} }),
+      h(L.ListRow, { leading: t(), title: 'Lobby — Elevator bank', subtitle: 'Last seen 3 minutes ago', accessory: h(L.StatusPill, { status: 'offline' }), onClick: function () {} }),
+      h(L.ListRow, { title: 'Orientation', detail: 'Landscape' }))));
+</script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+import { useState } from 'react';
+import { flush, useStore } from '../lib/store';
+import { claimPairingCode, lastSeen, playerLink, sendCommand, statusOf, useHeartbeats, type CommandType } from '../lib/live';
+import { ApiError } from '../lib/api';
+import { resolveForScreen } from '../lib/schedule';
+import { createScreen, deleteScreen, updateScreen } from '../lib/actions';
+import type { Screen } from '../lib/types';
+import { Stage } from '../components/Stage';
+import { Slide } from '../components/Slide';
+import { Button, EmptyState, GroupedList, ListRow, SegmentedControl, Select, Sheet, StatusPill, TextField } from '../ui/adspace';
+import { IconExternal, IconPlus } from '../ui/icons';
+import { toast } from '../ui/toast';
+import { go } from '../App';
+
+/** Opens a player tab: a fresh one that shows a pairing code, or one already signed in as a screen. */
+export function openPlayer(screenId?: string) {
+  if (!screenId) return void window.open(`${location.pathname}#/player/new`, '_blank');
+  // Open the tab first (inside the click) so pop-up blockers allow it, then point it at the screen.
+  const tab = window.open('about:blank', `adspace-player-${screenId}`);
+  playerLink(screenId)
+    .then((url) => {
+      if (tab) tab.location.href = url;
+    })
+    .catch(() => {
+      tab?.close();
+      toast('Couldn’t open the player. Try again.');
+    });
+}
+
+async function command(screenId: string, type: CommandType, message: string) {
+  try {
+    await sendCommand(screenId, type);
+    toast(message);
+  } catch {
+    toast('Couldn’t reach the server. Try again.');
+  }
+}
+
+export function ScreensPage({ selectedId }: { selectedId?: string }) {
+  const state = useStore();
+  const readHb = useHeartbeats();
+  const [adding, setAdding] = useState(false);
+  const now = Date.now();
+  const mediaById = new Map(state.media.map((m) => [m.id, m]));
+  const screen = state.screens.find((s) => s.id === selectedId);
+  const online = state.screens.filter((s) => statusOf(readHb(s.id), now) === 'online').length;
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <h1>Screens</h1>
+          <p className="page-sub">
+            {online} of {state.screens.length} online · {state.groups.length} groups
+          </p>
+        </div>
+        <div className="row-gap wrap">
+          <Button icon={<IconExternal />} onClick={() => openPlayer()}>Open new player</Button>
+          <Button variant="filled" icon={<IconPlus />} onClick={() => setAdding(true)}>Add screen</Button>
+        </div>
+      </header>
+
+      {state.screens.length === 0 ? (
+        <EmptyState
+          title="No screens yet"
+          body="Open a player on a display, then pair it here with the code it shows."
+          action={<Button variant="filled" onClick={() => setAdding(true)}>Add screen</Button>}
+        />
+      ) : (
+        <div className="stack stagger">
+          {state.groups.map((g) => {
+            const screens = state.screens.filter((s) => s.groupId === g.id);
+            if (!screens.length) return null;
+            return (
+              <GroupedList key={g.id} header={g.name}>
+                {screens.map((s) => {
+                  const hb = readHb(s.id);
+                  const status = statusOf(hb, now);
+                  const res = resolveForScreen(state, s);
+                  const live = status === 'online' && hb?.mediaId ? mediaById.get(hb.mediaId) : undefined;
+                  return (
+                    <ListRow
+                      key={s.id}
+                      href={`#/screens/${s.id}`}
+                      leading={
+                        <div className="row-thumb">
+                          <Stage orientation={s.orientation}>{live ? <Slide key={live.id} media={live} /> : null}</Stage>
+                        </div>
+                      }
+                      title={s.name}
+                      subtitle={[status === 'online' ? `Playing ${res.playlist?.name ?? 'nothing'}` : lastSeen(hb, now), s.location].filter(Boolean).join(' · ')}
+                      accessory={<StatusPill status={status} />}
+                    />
+                  );
+                })}
+              </GroupedList>
+            );
+          })}
+        </div>
+      )}
+
+      {screen && <ScreenSheet screen={screen} onClose={() => go('screens')} />}
+      {adding && <AddScreenSheet onClose={() => setAdding(false)} />}
+    </div>
+  );
+}
+
+function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void }) {
+  const state = useStore();
+  const readHb = useHeartbeats(1000);
+  const hb = readHb(screen.id);
+  const status = statusOf(hb);
+  const res = resolveForScreen(state, screen);
+  const live = status === 'online' && hb?.mediaId ? state.media.find((m) => m.id === hb.mediaId) : undefined;
+  const [confirm, setConfirm] = useState(false);
+
+  return (
+    <Sheet title={screen.name} onClose={onClose} wide>
+      {(close) => (
+        <div className="screen-detail">
+          <div className="screen-detail-preview">
+            <div className="frame">
+              <Stage orientation={screen.orientation} className={status !== 'online' ? 'stage-dim' : ''}>
+                {live ? <Slide key={live.id} media={live} /> : <div className="stage-empty">{status === 'idle' ? 'Not connected' : 'Offline'}</div>}
+              </Stage>
+            </div>
+            <div className="row-gap wrap">
+              <StatusPill status={status} />
+              <span className="muted small">
+                {status === 'online'
+                  ? `${res.source === 'schedule' ? 'Time slot' : res.source === 'default' ? 'Default' : 'Nothing'}: ${res.playlist?.name ?? 'no playlist'} · ${hb?.width}×${hb?.height}`
+                  : lastSeen(hb)}
+              </span>
+            </div>
+            <div className="row-gap wrap">
+              <Button variant="tinted" icon={<IconExternal />} onClick={() => openPlayer(screen.id)}>Open player</Button>
+              <Button
+                onClick={async () => {
+                  try {
+                    const url = await playerLink(screen.id);
+                    await navigator.clipboard.writeText(url);
+                    toast('Player link copied. Open it on the display to show this screen.');
+                  } catch {
+                    toast('Couldn’t copy the link.');
+                  }
+                }}
+              >
+                Copy player link
+              </Button>
+            </div>
+            <div className="row-gap wrap">
+              <Button disabled={status !== 'online'} onClick={() => command(screen.id, 'identify', `Showing the name on ${screen.name}`)}>
+                Identify
+              </Button>
+              {hb?.fullscreen && status === 'online' ? (
+                <Button onClick={() => command(screen.id, 'exit-fullscreen', `Asked ${screen.name} to leave full screen`)}>Exit full screen</Button>
+              ) : (
+                <Button
+                  disabled={status !== 'online'}
+                  onClick={() => command(screen.id, 'fullscreen', `Asked ${screen.name} to go full screen. If the browser needs a tap first, the screen shows a prompt.`)}
+                >
+                  Full screen
+                </Button>
+              )}
+              <Button disabled={status !== 'online'} onClick={() => command(screen.id, 'reload', `Restarting ${screen.name}`)}>
+                Restart player
+              </Button>
+            </div>
+            <p className="muted small">
+              {status !== 'online'
+                ? 'Remote controls need the screen to be online.'
+                : `Commands reach the screen within a few seconds.${hb?.fullscreen ? ' It is in full screen now.' : ''}`}
+            </p>
+          </div>
+          <div className="form">
+            <TextField label="Name" value={screen.name} onChange={(e) => updateScreen(screen.id, { name: e.target.value })} />
+            <TextField label="Location" placeholder="Reception, ground floor" value={screen.location} onChange={(e) => updateScreen(screen.id, { location: e.target.value })} />
+            <Select label="Group" value={screen.groupId} onChange={(e) => updateScreen(screen.id, { groupId: e.target.value })}>
+              {state.groups.map((g) => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+            </Select>
+            <div className="ads-field">
+              <span className="ads-field-label">Orientation</span>
+              <SegmentedControl
+                label="Orientation"
+                value={screen.orientation}
+                onChange={(v) => updateScreen(screen.id, { orientation: v })}
+                options={[{ value: 'landscape', label: 'Landscape' }, { value: 'portrait', label: 'Portrait' }]}
+              />
+            </div>
+            <p className="muted small">Changes save automatically.</p>
+            <div className="danger-zone">
+              {confirm ? (
+                <div className="row-gap wrap">
+                  <span className="small">Remove this screen? Its player goes back to the pairing screen.</span>
+                  <Button
+                    variant="destructive"
+                    onClick={() => {
+                      const name = screen.name;
+                      close();
+                      setTimeout(() => deleteScreen(screen.id), 180);
+                      toast(`Removed ${name}`);
+                    }}
+                  >
+                    Remove
+                  </Button>
+                  <Button onClick={() => setConfirm(false)}>Cancel</Button>
+                </div>
+              ) : (
+                <Button variant="destructive" onClick={() => setConfirm(true)}>Remove screen</Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+function AddScreenSheet({ onClose }: { onClose: () => void }) {
+  const state = useStore();
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [groupId, setGroupId] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <Sheet title="Add screen" onClose={onClose}>
+      {(close) => {
+        async function submit(e: React.FormEvent) {
+          e.preventDefault();
+          const gid = groupId || state.groups[0]?.id;
+          if (!gid) return setError('Create a group in Schedules first.');
+          setBusy(true);
+          const screen = createScreen({ name: name.trim() || 'New screen', groupId: gid, location: '', orientation: 'landscape' });
+          try {
+            await flush(); // the screen must exist on the server before the player asks for it
+            await claimPairingCode(code.trim(), screen.id);
+            toast(`${screen.name} is paired. It starts playing within a few seconds.`);
+            close();
+          } catch (err) {
+            deleteScreen(screen.id);
+            setError(
+              err instanceof ApiError && err.status === 404
+                ? 'No player is showing that code, or it has expired. Check the code on the screen and try again.'
+                : 'Couldn’t reach the server. Try again.',
+            );
+          }
+          setBusy(false);
+        }
+        return (
+          <form className="form" onSubmit={submit} noValidate>
+            <p className="muted">
+              Open a player on the display, or click Open new player to use a tab here. It shows a six-character code. Enter it below to pair.
+            </p>
+            <TextField
+              className="code-field"
+              label="Pairing code"
+              placeholder="K7Q2XM"
+              maxLength={6}
+              value={code}
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={!!error}
+              onChange={(e) => {
+                setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+                setError('');
+              }}
+              autoFocus
+              hint={error ? undefined : `${code.length} of 6 characters`}
+            />
+            {error && <p className="error" role="alert">{error}</p>}
+            <TextField label="Screen name" placeholder="Lobby — Main wall" value={name} onChange={(e) => setName(e.target.value)} />
+            <Select label="Group" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+              {state.groups.map((g) => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+            </Select>
+            <div className="row-gap end wrap">
+              <Button onClick={() => openPlayer()} icon={<IconExternal />}>Open new player</Button>
+              <Button type="submit" variant="filled" disabled={code.length !== 6 || busy}>{busy ? 'Pairing…' : 'Pair screen'}</Button>
+            </div>
+          </form>
+        );
+      }}
+    </Sheet>
+  );
+}
