@@ -4,6 +4,12 @@ import './styles/tokens.css';
 import './styles/adspace.css';
 import './styles/app.css';
 import { App } from './App';
+import { startContainerUnits } from './lib/cq';
+import { detectCaps } from './lib/caps';
+
+startContainerUnits();
+// Weak or old devices skip costly effects.
+if (detectCaps().lite) document.documentElement.classList.add('lite');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

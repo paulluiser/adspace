@@ -35,9 +35,18 @@ const span = (ms: number) => {
 
 /** "Saved for offline: 12 of 12 files", or null when unknown. */
 export function offlineReadiness(hb: Heartbeat | null) {
+  if (hb?.caps && !hb.caps.offline) return 'Offline playback not supported on this device: it plays while online';
   const o = hb?.offline;
   if (!o || !o.needed) return null;
   return o.cached >= o.needed ? `Ready offline · all ${o.needed} files saved` : `Saving for offline · ${o.cached} of ${o.needed} files`;
+}
+
+/** "Chromium 85 · Samsung Tizen 6.5 · 1920×1080 · no video", or null if the device hasn't reported yet. */
+export function deviceSummary(hb: Heartbeat | null) {
+  const c = hb?.caps;
+  if (!c) return null;
+  const gaps = [!c.video && 'no MP4 video', !c.fullscreen && 'no full screen', !c.storage && 'no storage', c.lite && 'lite mode'].filter(Boolean);
+  return [c.browser, c.platform, c.screen, ...gaps].join(' · ');
 }
 
 /** "Lost connection 2:04–2:22 pm (18 min) and kept playing: 41 slides shown." */

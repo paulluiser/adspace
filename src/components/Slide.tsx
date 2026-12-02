@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Media } from '../lib/types';
+import { mediaSrc } from '../lib/caps';
 
 /**
  * Renders one piece of content. Sizes use container-query units, so the same
@@ -66,7 +67,7 @@ function ClockSlide() {
 }
 
 function ImageSlide({ media }: { media: Media }) {
-  const src = media.url;
+  const src = mediaSrc(media.url);
   // The whole image is always visible; a blurred copy fills any space a different aspect ratio leaves.
   return (
     <div className="slide slide-media slide-image">
@@ -77,7 +78,7 @@ function ImageSlide({ media }: { media: Media }) {
 }
 
 function VideoSlide({ media, live, onEnded, sync }: { media: Media; live: boolean; onEnded?: () => void; sync?: SlideSync }) {
-  const src = media.url;
+  const src = mediaSrc(media.url);
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (live && ref.current) ref.current.play().catch(() => {});

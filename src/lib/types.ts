@@ -52,6 +52,8 @@ export interface Zone {
   fit: 'fit' | 'fill';
   /** Text for ticker zones. */
   text?: string;
+  /** Grow or shrink between slides so each item fits its shape; neighbouring zones give way. */
+  adaptive?: boolean;
 }
 export interface Layout {
   id: string;
@@ -145,4 +147,6 @@ export interface Heartbeat {
   zones?: Record<string, string>;
   /** Set when the screen plays as a wall tile. */
   wall?: { id: string; c: number; r: number };
+  /** What the device's browser can do (see src/lib/caps.ts). */
+  caps?: import('./caps').Caps;
 }

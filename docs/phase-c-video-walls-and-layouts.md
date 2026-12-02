@@ -1,6 +1,6 @@
 # Phase C — Video walls and multi-zone layouts
 
-Status: **Part 1 (layouts) and Part 2 (video walls) v1 implemented** (2 December 2026). Adaptive zones, the free grid editor and pre-cropped video renditions are not started.
+Status: **layouts, video walls, the free grid editor and adaptive zones implemented** (2 December 2026). Pre-cropped video renditions for large walls are not started (they need server-side video transcoding).
 
 Two related gaps:
 
@@ -89,6 +89,10 @@ Three levels, from simplest to smartest:
 - Each tile renders the full canvas and shifts it to show its own slice (`WallSlice`), with bezel compensation.
 - Wall membership takes priority over a screen's override and group; the Screens page shows "Wall tile N of …" and disables Plays for tiles; offline prep includes the wall's content; Identify shows the tile number.
 - Verified locally with two player tabs as a 2 × 1 wall: slide changes landed within 1–2 ms of each other.
+
+### Free grid editor and adaptive zones (shipped)
+- Drag the lines between columns and rows in the preview (arrow keys work too); add or remove columns and rows (up to 6 each); click a dashed empty cell to add a zone; set each zone's start column and row and its span (overlaps and out-of-grid moves are refused); remove zones.
+- Adaptive zones: an "Adapt to content" switch on playlist zones. Between slides, the zone's columns (or rows, if it spans every column) resize so the zone matches the current item's shape, between half and twice its designed size and at most 85% of the screen; other tracks give way, with a smooth transition where the browser supports it. Uses image and video sizes recorded on upload (sample ads get theirs through `upgradeState`). Deterministic, so it stays in step on video walls.
 
 ## Suggested order
 1. **Layouts first** (Part 1, without the adaptive zones). They're the foundation, since a wall is essentially a big layout split across screens, and single screens benefit immediately.

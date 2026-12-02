@@ -15,6 +15,7 @@ import { WallsPage } from './pages/Walls';
 import { SchedulesPage } from './pages/Schedules';
 import { ScreensPage } from './pages/Screens';
 import { PlayerPage } from './pages/Player';
+import { CheckPage } from './pages/Check';
 
 declare global {
   interface Window {
@@ -52,14 +53,15 @@ const TITLES: Record<string, string> = { '': 'Overview', screens: 'Screens', med
 export function App() {
   const [section = '', param] = useHashRoute();
   if (section === 'player') return <PlayerShell param={param} />;
+  if (section === 'check') return <PlayerShell check />;
   return <Admin section={section} param={param} />;
 }
 
-function PlayerShell({ param }: { param?: string }) {
+function PlayerShell({ param, check }: { param?: string; check?: boolean }) {
   useEffect(() => {
     window.__hideSplash?.();
   }, []);
-  return <PlayerPage param={param} />;
+  return check ? <CheckPage /> : <PlayerPage param={param} />;
 }
 
 type Phase = 'loading' | 'login' | 'ready' | 'offline';

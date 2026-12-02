@@ -58,7 +58,7 @@ export const shapeName = (aspect: number) => (aspect > 1.25 ? 'wide' : aspect < 
 
 /** Warn when most of a zone's media is a different shape from the zone (it'll be cropped or letterboxed). */
 export function zoneWarning(state: State, layout: Layout, z: Zone): string | null {
-  if (z.kind !== 'playlist' || !z.playlistId) return null;
+  if (z.kind !== 'playlist' || !z.playlistId || z.adaptive) return null;
   const playlist = state.playlists.find((p) => p.id === z.playlistId);
   if (!playlist?.items.length) return null;
   const byId = new Map(state.media.map((m) => [m.id, m]));
@@ -99,3 +99,82 @@ export function mainZone(layout: Layout) {
   return [...layout.zones].sort((a, b) => zoneArea(layout, b) - zoneArea(layout, a))[0];
 }
 const zoneArea = (l: Layout, z: Zone) => sum(l.cols, z.c, z.cs) * sum(l.rows, z.r, z.rs);
+
+// Grid editing ----------------------------------------------------------------
+
+/** Which zone covers each cell: grid[row][col] = zone id or null. */
+export function occupancy(layout: Layout, ignore?: string) {
+  const grid: (string | null)[][] = layout.rows.map(() => layout.cols.map(() => null));
+  for (const z of layout.zones) {
+    if (z.id === ignore) continue;
+    for (let r = z.r; r < Math.min(z.r + z.rs, layout.rows.length); r++)
+      for (let c = z.c; c < Math.min(z.c + z.cs, layout.cols.length); c++) grid[r][c] = z.id;
+  }
+  return grid;
+}
+
+/** Can a zone occupy this rectangle without overlapping another zone or leaving the grid? */
+export function canPlace(layout: Layout, zoneId: string | null, c: number, r: number, cs: number, rs: number) {
+  if (c < 0 || r < 0 || cs < 1 || rs < 1 || c + cs > layout.cols.length || r + rs > layout.rows.length) return false;
+  const grid = occupancy(layout, zoneId ?? undefined);
+  for (let y = r; y < r + rs; y++) for (let x = c; x < c + cs; x++) if (grid[y][x]) return false;
+  return true;
+}
+
+export function emptyCells(layout: Layout) {
+  const out: { c: number; r: number }[] = [];
+  occupancy(layout).forEach((row, r) => row.forEach((id, c) => !id && out.push({ c, r })));
+  return out;
+}
+
+export function newZone(c: number, r: number, n: number): Zone {
+  return { id: zid(), name: `Zone ${n}`, c, r, cs: 1, rs: 1, kind: 'playlist', fit: 'fill', playlistId: null };
+}
+
+/** Remove column or row `k`: zones inside it shrink, zones only in it are removed, zones after it shift. */
+export function removeTrack(layout: Layout, axis: 'cols' | 'rows', k: number): Pick<Layout, 'cols' | 'rows' | 'zones'> {
+  const pos = axis === 'cols' ? 'c' : 'r';
+  const span = axis === 'cols' ? 'cs' : 'rs';
+  const zones = layout.zones
+    .map((z) => {
+      if (z[pos] > k) return { ...z, [pos]: z[pos] - 1 };
+      if (z[pos] <= k && k < z[pos] + z[span]) return { ...z, [span]: z[span] - 1 };
+      return z;
+    })
+    .filter((z) => z[span] > 0);
+  return { cols: axis === 'cols' ? layout.cols.filter((_, i) => i !== k) : layout.cols, rows: axis === 'rows' ? layout.rows.filter((_, i) => i !== k) : layout.rows, zones };
+}
+
+/**
+ * Adaptive zones: work out column widths and row heights so each adaptive zone
+ * matches the shape of what it's showing right now. A zone can grow to twice or
+ * shrink to half its designed size (and never past 85% of the screen); the other
+ * columns or rows give way in proportion.
+ */
+export function adaptLayout(layout: Layout, current: Record<string, string>, media: Map<string, Media>) {
+  let cols = [...layout.cols];
+  let rows = [...layout.rows];
+  const W = layout.orientation === 'landscape' ? 16 : 9;
+  const H = layout.orientation === 'landscape' ? 9 : 16;
+  for (const z of layout.zones) {
+    if (!z.adaptive || z.kind !== 'playlist') continue;
+    const m = media.get(current[z.id] ?? '');
+    if (!m?.width || !m.height) continue;
+    const target = m.width / m.height;
+    const total = (a: number[]) => a.reduce((t, v) => t + v, 0);
+    const spanOf = (a: number[], from: number, n: number) => a.slice(from, from + n).reduce((t, v) => t + v, 0);
+    const resize = (a: number[], designed: number[], from: number, n: number, want: number) => {
+      const orig = spanOf(designed, from, n) / total(designed);
+      const share = Math.min(Math.min(0.85, orig * 2), Math.max(orig * 0.5, want));
+      const t = total(a);
+      const span = spanOf(a, from, n);
+      if (span <= 0 || span >= t) return a;
+      return a.map((v, i) => (i >= from && i < from + n ? (v * share * t) / span : (v * (1 - share) * t) / (t - span)));
+    };
+    const wShare = spanOf(cols, z.c, z.cs) / total(cols);
+    const hShare = spanOf(rows, z.r, z.rs) / total(rows);
+    if (z.cs < cols.length) cols = resize(cols, layout.cols, z.c, z.cs, (target * hShare * H) / W);
+    else if (z.rs < rows.length) rows = resize(rows, layout.rows, z.r, z.rs, (wShare * W) / (target * H));
+  }
+  return { cols, rows };
+}

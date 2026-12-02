@@ -1,4 +1,5 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
+import { adaptLayout } from '../lib/layouts';
 import type { Layout, Media, Playlist, Zone } from '../lib/types';
 import { PlaylistPlayer } from './PlaylistPlayer';
 import { Slide } from './Slide';
@@ -37,11 +38,16 @@ export function LayoutPlayer({
   sync?: () => number;
 }) {
   const byId = useMemo(() => new Map(media.map((m) => [m.id, m])), [media]);
+  // Adaptive zones resize to fit what they're showing; track each zone's current item.
+  const adaptive = layout.zones.some((z) => z.adaptive && z.kind === 'playlist');
+  const [current, setCurrent] = useState<Record<string, string>>({});
+  const shown = live ? current : zoneMedia ?? {};
+  const sizes = adaptive ? adaptLayout(layout, shown, byId) : layout;
   const style: CSSProperties = {
-    gridTemplateColumns: layout.cols.map((c) => `${c}fr`).join(' '),
-    gridTemplateRows: layout.rows.map((r) => `${r}fr`).join(' '),
-    gap: `${layout.gap}cqmin`,
-    padding: `${layout.gap}cqmin`,
+    gridTemplateColumns: sizes.cols.map((c) => `${c}fr`).join(' '),
+    gridTemplateRows: sizes.rows.map((r) => `${r}fr`).join(' '),
+    gap: `calc(var(--cqmin) * ${layout.gap})`,
+    padding: `calc(var(--cqmin) * ${layout.gap})`,
   };
   return (
     <div className="layout" style={style}>
@@ -57,7 +63,16 @@ export function LayoutPlayer({
           ) : !playlist?.items.length ? (
             onSelectZone ? <div className="zone-empty">{z.name}<span>Choose a playlist</span></div> : null
           ) : live ? (
-            <PlaylistPlayer playlist={playlist} media={media} skipWeb={skipWeb} sync={sync} onItem={(id) => onZoneItem?.(z.id, id)} />
+            <PlaylistPlayer
+              playlist={playlist}
+              media={media}
+              skipWeb={skipWeb}
+              sync={sync}
+              onItem={(id) => {
+                if (adaptive) setCurrent((c) => (c[z.id] === id ? c : { ...c, [z.id]: id }));
+                onZoneItem?.(z.id, id);
+              }}
+            />
           ) : (
             <Slide key={zoneMedia?.[z.id] ?? playlist.items[0].mediaId} media={byId.get(zoneMedia?.[z.id] ?? playlist.items[0].mediaId)} />
           );

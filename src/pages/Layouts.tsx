@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { createLayout, deleteLayout, duplicateLayout, updateLayout, updateZone } from '../lib/actions';
-import { PRESETS, shapeName, zoneAspect, zoneWarning, type Preset } from '../lib/layouts';
+import { PRESETS, canPlace, newZone, removeTrack, shapeName, zoneAspect, zoneWarning, type Preset } from '../lib/layouts';
+import { GridEditor } from '../components/GridEditor';
 import type { Layout, Zone, ZoneKind } from '../lib/types';
 import { Stage } from '../components/Stage';
 import { LayoutPlayer } from '../components/LayoutPlayer';
-import { Button, EmptyState, SegmentedControl, Select, Sheet, TextArea, TextField } from '../ui/adspace';
+import { Button, EmptyState, SegmentedControl, Select, Sheet, Switch, TextArea, TextField } from '../ui/adspace';
 import { IconPlay, IconPlus } from '../ui/icons';
 import { toast } from '../ui/toast';
 import { go } from '../App';
@@ -129,7 +130,14 @@ function LayoutEditor({ layout }: { layout: Layout }) {
     ...state.schedules.filter((s) => s.playlistId === layout.id).map((s) => `${state.groups.find((g) => g.id === s.groupId)?.name ?? ''} (time slot)`),
     ...state.screens.filter((s) => s.playlistOverride === layout.id).map((s) => `${s.name} (override)`),
   ];
-  const setSize = (key: 'cols' | 'rows', i: number, v: number) => updateLayout(layout.id, { [key]: layout[key].map((x, j) => (j === i ? v : x)) });
+  // Removing the last column or row shrinks zones that cross it and removes zones that only sat in it.
+  const removeLast = (axis: 'cols' | 'rows') => {
+    const k = layout[axis].length - 1;
+    const next = removeTrack(layout, axis, k);
+    const lost = layout.zones.length - next.zones.length;
+    updateLayout(layout.id, next);
+    if (lost) toast(`Removed ${lost} zone${lost > 1 ? 's' : ''} that only sat in that ${axis === 'cols' ? 'column' : 'row'}`);
+  };
 
   return (
     <section className="pl-editor layout-editor">
@@ -157,33 +165,37 @@ function LayoutEditor({ layout }: { layout: Layout }) {
           <div className={`layout-canvas ${layout.orientation === 'portrait' ? 'is-portrait' : ''}`}>
             <Stage orientation={layout.orientation}>
               <LayoutPlayer layout={layout} playlists={state.playlists} media={state.media} selectedZone={zone?.id} onSelectZone={setZoneId} />
+              <GridEditor
+                layout={layout}
+                onResize={(axis, sizes) => updateLayout(layout.id, { [axis]: sizes })}
+                onAddZone={(c, r) => {
+                  const z = newZone(c, r, layout.zones.length + 1);
+                  updateLayout(layout.id, { zones: [...layout.zones, z] });
+                  setZoneId(z.id);
+                  toast(`Added ${z.name}. Choose what it shows.`);
+                }}
+              />
             </Stage>
           </div>
-          <p className="muted small">Click a zone to edit it. Every zone runs on its own timer, so this preview shows the layout as it plays.</p>
+          <p className="muted small">Click a zone to edit it. Drag the lines between zones to resize; click a dashed cell to add a zone. Every zone runs on its own timer, as it will on screen.</p>
         </div>
 
         <div className="form">
           {zone && <ZoneSettings layout={layout} zone={zone} />}
 
           <div className="ds-field">
-            <span className="ds-field-label">Column widths</span>
-            {layout.cols.map((c, i) => (
-              <label key={`c${i}`} className="slider">
-                <span>Column {i + 1}</span>
-                <input type="range" min={0.5} max={6} step={0.25} value={c} onChange={(e) => setSize('cols', i, Number(e.target.value))} />
-                <output>{share(layout.cols, i)}%</output>
-              </label>
-            ))}
-          </div>
-          <div className="ds-field">
-            <span className="ds-field-label">Row heights</span>
-            {layout.rows.map((r, i) => (
-              <label key={`r${i}`} className="slider">
-                <span>Row {i + 1}</span>
-                <input type="range" min={0.25} max={6} step={0.25} value={r} onChange={(e) => setSize('rows', i, Number(e.target.value))} />
-                <output>{share(layout.rows, i)}%</output>
-              </label>
-            ))}
+            <span className="ds-field-label">
+              Grid · {layout.cols.length} column{layout.cols.length > 1 ? 's' : ''} × {layout.rows.length} row{layout.rows.length > 1 ? 's' : ''}
+            </span>
+            <div className="track-buttons">
+              <Button size="sm" disabled={layout.cols.length >= 6} onClick={() => updateLayout(layout.id, { cols: [...layout.cols, 1] })}>Add column</Button>
+              <Button size="sm" disabled={layout.cols.length <= 1} onClick={() => removeLast('cols')}>Remove column</Button>
+              <Button size="sm" disabled={layout.rows.length >= 6} onClick={() => updateLayout(layout.id, { rows: [...layout.rows, 1] })}>Add row</Button>
+              <Button size="sm" disabled={layout.rows.length <= 1} onClick={() => removeLast('rows')}>Remove row</Button>
+            </div>
+            <span className="ds-field-hint">
+              Sizes: {layout.cols.map((_, i) => `${share(layout.cols, i)}%`).join(' · ')} wide, {layout.rows.map((_, i) => `${share(layout.rows, i)}%`).join(' · ')} tall
+            </span>
           </div>
           <label className="slider">
             <span>Spacing</span>
@@ -274,11 +286,58 @@ function ZoneSettings({ layout, zone }: { layout: Layout; zone: Zone }) {
               ]}
             />
           </div>
+          <Switch checked={!!zone.adaptive} onChange={(adaptive) => set({ adaptive })} label="Adapt to content" />
+          <span className="ds-field-hint">
+            {zone.adaptive
+              ? 'Between slides, this zone grows or shrinks (up to 2×) to fit each item’s shape; neighbouring zones give way. Uses the size of each image or video.'
+              : 'Off: the zone keeps its size, and items are cropped or letterboxed to fit.'}
+          </span>
           {warning && <p className="warning-note">{warning}</p>}
         </>
       )}
       {zone.kind === 'ticker' && <TextArea label="Ticker text" value={zone.text ?? ''} onChange={(text) => set({ text })} rows={3} />}
       {zone.kind === 'clock' && <p className="muted small">Shows the time and date in the screen’s own time zone.</p>}
+
+      <div className="ds-field">
+        <span className="ds-field-label">Position</span>
+        <div className="zone-position">
+          {(
+            [
+              ['From column', 'c', layout.cols.length],
+              ['Columns wide', 'cs', layout.cols.length],
+              ['From row', 'r', layout.rows.length],
+              ['Rows tall', 'rs', layout.rows.length],
+            ] as const
+          ).map(([label, key, max]) => (
+            <Select
+              key={key}
+              label={label}
+              value={key === 'c' || key === 'r' ? zone[key] + 1 : zone[key]}
+              onChange={(e) => {
+                const v = Number(e.target.value) - (key === 'c' || key === 'r' ? 1 : 0);
+                const next = { c: zone.c, r: zone.r, cs: zone.cs, rs: zone.rs, [key]: v };
+                if (canPlace(layout, zone.id, next.c, next.r, next.cs, next.rs)) set({ [key]: v });
+                else toast('That would overlap another zone or leave the grid. Make room first.');
+              }}
+            >
+              {Array.from({ length: max }, (_, i) => (
+                <option key={i} value={i + 1}>{i + 1}</option>
+              ))}
+            </Select>
+          ))}
+        </div>
+      </div>
+      <Button
+        size="sm"
+        variant="destructive"
+        disabled={layout.zones.length <= 1}
+        onClick={() => {
+          updateLayout(layout.id, { zones: layout.zones.filter((z) => z.id !== zone.id) });
+          toast(`Removed ${zone.name}. Its cell is empty; click it in the preview to add a zone again.`);
+        }}
+      >
+        Remove zone
+      </Button>
     </div>
   );
 }

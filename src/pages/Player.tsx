@@ -9,6 +9,8 @@ import type { PlaySource } from '../lib/types';
 import { PlaylistPlayer } from '../components/PlaylistPlayer';
 import { LayoutPlayer } from '../components/LayoutPlayer';
 import { mainZone } from '../lib/layouts';
+import { detectCaps } from '../lib/caps';
+import { canFullscreen, exitFullscreen, isFullscreen, onFullscreenChange, requestFullscreen } from '../lib/fullscreen';
 import { Logo, Mark } from '../ui/Logo';
 
 /**
@@ -200,11 +202,12 @@ function Playback({ token }: { token: string }) {
           width: window.innerWidth,
           height: window.innerHeight,
           online: navigator.onLine,
-          fullscreen: !!document.fullscreenElement,
+          fullscreen: isFullscreen(),
           visible: document.visibilityState === 'visible',
           offline: { ...readiness.current },
           zones: { ...zones.current },
           wall: wallRef.current,
+          caps: detectCaps(),
           },
           report,
         );
@@ -263,7 +266,7 @@ function Playback({ token }: { token: string }) {
     if (c.type === 'fullscreen') enterFullscreen();
     if (c.type === 'exit-fullscreen') {
       setNeedTap(false);
-      document.exitFullscreen?.().catch(() => {});
+      exitFullscreen();
     }
   }
 
@@ -271,25 +274,24 @@ function Playback({ token }: { token: string }) {
   // request that is refused turns into a prompt on the screen itself.
   function enterFullscreen(fromTap = false) {
     const el = document.documentElement;
-    if (document.fullscreenElement) return setNeedTap(false);
+    if (isFullscreen()) return setNeedTap(false);
     const unsupported = () => {
       setNeedTap(false);
       setNotice('This browser can’t switch to full screen. Use kiosk mode or the display’s own full-screen setting.');
       window.setTimeout(() => setNotice(''), 7000);
     };
-    if (!el.requestFullscreen || document.fullscreenEnabled === false) return unsupported();
-    el.requestFullscreen()
+    if (!canFullscreen()) return unsupported();
+    requestFullscreen()
       .then(() => setNeedTap(false))
       .catch(() => (fromTap ? unsupported() : setNeedTap(true)));
   }
 
   useEffect(() => {
     const report = () => {
-      if (document.fullscreenElement) setNeedTap(false);
+      if (isFullscreen()) setNeedTap(false);
       syncNow.current();
     };
-    document.addEventListener('fullscreenchange', report);
-    return () => document.removeEventListener('fullscreenchange', report);
+    return onFullscreenChange(report);
   }, []);
 
   useEffect(() => {

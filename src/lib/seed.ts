@@ -102,6 +102,16 @@ function sampleLayouts(): Layout[] {
  */
 export function upgradeState(state: State): State {
   if (!Array.isArray(state.walls)) state = { ...state, walls: [] };
+  // Sample ads saved before sizes were recorded: fill in their width and height (used by layouts).
+  if (state.media.some((m) => !m.width && ADS.some((a) => a[0] === m.id))) {
+    state = {
+      ...state,
+      media: state.media.map((m) => {
+        const a = ADS.find((x) => x[0] === m.id);
+        return !m.width && a ? { ...m, width: a[4], height: a[5] } : m;
+      }),
+    };
+  }
   if (Array.isArray(state.layouts)) return state;
   const haveSidebarMedia = ['m_townhall', 'm_pastry', 'm_cup'].every((id) => state.media.some((m) => m.id === id));
   const playlists = haveSidebarMedia && !state.playlists.some((p) => p.id === 'p_side') ? [...state.playlists, sidePlaylist(Date.now())] : state.playlists;

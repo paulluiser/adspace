@@ -1,5 +1,17 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import legacy from '@vitejs/plugin-legacy';
+import browserslist from 'browserslist';
+import { browserslistToTargets } from 'lightningcss';
+
+/**
+ * Browsers the player supports: roughly anything from 2016–2018 on, including
+ * Samsung Tizen 4+ and LG webOS 4+ TV browsers. Old browsers get a separate
+ * transpiled, polyfilled bundle automatically (same URL); modern ones get the
+ * fast bundle. CSS variables set the floor at Chrome 49 / Safari 10.
+ */
+const LEGACY_TARGETS = ['chrome >= 49', 'safari >= 10', 'firefox >= 52', 'samsung >= 5', 'edge >= 79'];
+const MODERN_TARGETS = ['chrome >= 64', 'safari >= 12', 'firefox >= 67', 'edge >= 79'];
 
 /**
  * Runs the Vercel functions in api/ inside the Vite dev server, so `npm run dev`
@@ -50,4 +62,10 @@ function devApi(): Plugin {
 // The deploy's commit id. Players compare it with the server's and reload when a newer version is live.
 const BUILD = process.env.VERCEL_GIT_COMMIT_SHA ?? '';
 
-export default defineConfig({ plugins: [react(), devApi()], server: { port: 5173 }, define: { __BUILD__: JSON.stringify(BUILD) } });
+export default defineConfig({
+  plugins: [react(), legacy({ targets: LEGACY_TARGETS, modernTargets: MODERN_TARGETS, modernPolyfills: true }), devApi()],
+  server: { port: 5173 },
+  define: { __BUILD__: JSON.stringify(BUILD) },
+  css: { transformer: 'lightningcss', lightningcss: { targets: browserslistToTargets(browserslist(LEGACY_TARGETS)) } },
+  build: { cssMinify: 'lightningcss' },
+});

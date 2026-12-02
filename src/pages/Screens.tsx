@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { flush, useStore } from '../lib/store';
-import { claimPairingCode, deviceCount, lastSeen, offlineReadiness, outageSummary, playerLink, screenWarning, sendCommand, statusOf, useHeartbeats, type CommandType } from '../lib/live';
+import { claimPairingCode, deviceCount, deviceSummary, lastSeen, offlineReadiness, outageSummary, playerLink, screenWarning, sendCommand, statusOf, useHeartbeats, type CommandType } from '../lib/live';
 import { ApiError } from '../lib/api';
 import { resolveForScreen, wallOf } from '../lib/schedule';
 import { createScreen, deleteScreen, updateScreen } from '../lib/actions';
@@ -141,8 +141,9 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
                   : lastSeen(hb)}
               </span>
             </div>
-            {(offlineReadiness(hb) || outageSummary(hb)) && (
+            {(offlineReadiness(hb) || outageSummary(hb) || deviceSummary(hb)) && (
               <div className="detail-notes">
+                {deviceSummary(hb) && <p className="small muted">Device: {deviceSummary(hb)}</p>}
                 {offlineReadiness(hb) && <p className="small">{offlineReadiness(hb)}</p>}
                 {outageSummary(hb) && <p className="small muted">{outageSummary(hb)}</p>}
               </div>

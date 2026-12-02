@@ -1,5 +1,6 @@
 import type { State } from './types';
 import { layoutPlaylistIds } from './layouts';
+import { mediaSrc } from './caps';
 
 /**
  * Offline media for the player. Every image and video a screen might need is
@@ -28,7 +29,7 @@ export function neededUrls(state: State, screenId: string): string[] {
     if (!playlistIds.has(p.id)) continue;
     for (const item of p.items) {
       const m = byId.get(item.mediaId);
-      if (m && (m.kind === 'image' || m.kind === 'video') && m.url) urls.add(new URL(m.url, location.href).href);
+      if (m && (m.kind === 'image' || m.kind === 'video') && m.url) urls.add(new URL(mediaSrc(m.url)!, location.href).href);
     }
   }
   return [...urls];

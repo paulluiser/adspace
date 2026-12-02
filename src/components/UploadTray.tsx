@@ -45,7 +45,10 @@ async function run(job: Job) {
   try {
     await uploadFile(job.file, (p) => patch(job.id, { loaded: p.loaded, total: p.total || job.total, percent: p.percent }), ctrl.signal);
     patch(job.id, { status: 'done', percent: 100, loaded: job.total });
-    toast(`Uploaded ${job.file.name}`);
+    const f = job.file;
+    // MP4 (H.264) plays on every TV; .mov, .webm and HEVC often don't.
+    if (f.type.startsWith('video/') && f.type !== 'video/mp4') toast(`Uploaded ${f.name}. Some TVs can’t play ${f.type.replace('video/', '').toUpperCase()} video; MP4 (H.264) works everywhere.`);
+    else toast(`Uploaded ${f.name}`);
     window.setTimeout(() => set(jobs.filter((j) => j.id !== job.id)), 3000);
   } catch (e) {
     patch(job.id, { status: 'failed', error: (e as Error).message });

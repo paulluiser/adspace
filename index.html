@@ -21,7 +21,7 @@
       /* Loading screen: shown on every load, before the app's own CSS arrives. */
       #splash {
         --s-bg: #f7f6f2; --s-ink: #111322; --s-cobalt: #2b4bff; --s-sun: #ffc93c;
-        position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+        position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; display: grid; place-items: center;
         background: var(--s-bg); transition: opacity .32s cubic-bezier(.4,0,1,1), visibility 0s linear .32s;
         animation: splash-failsafe 0s linear 6s forwards;
       }
