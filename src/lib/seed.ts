@@ -1,5 +1,5 @@
 import type { Layout, Media, Playlist, State } from './types';
-import { PRESETS, layoutFromPreset } from './layouts';
+import { PRESETS, layoutFromPreset } from './layouts.js';
 
 const DAY = 86_400_000;
 
