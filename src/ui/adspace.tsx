@@ -22,7 +22,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 export function Button({ variant = 'gray', size = 'md', icon, className, children, ...rest }: ButtonProps) {
   return (
-    <button type="button" {...rest} className={cx('ads-btn', `ads-btn-${variant}`, size !== 'md' && `ads-btn-${size}`, icon && !children && 'ads-btn-icon', className)}>
+    <button type="button" {...rest} className={cx('ds-btn', `ds-btn-${variant}`, size !== 'md' && `ds-btn-${size}`, icon && !children && 'ds-btn-icon', className)}>
       {icon}
       {children}
     </button>
@@ -47,8 +47,8 @@ export function SegmentedControl<T extends string>(p: { options: { value: T; lab
   }, [index, p.options.length]);
 
   return (
-    <div ref={root} className="ads-seg" role="group" aria-label={p.label}>
-      {thumb && <span className="ads-seg-thumb" style={{ transform: `translateX(${thumb.x - 2}px)`, width: thumb.w }} aria-hidden="true" />}
+    <div ref={root} className="ds-seg" role="group" aria-label={p.label}>
+      {thumb && <span className="ds-seg-thumb" style={{ transform: `translateX(${thumb.x - 2}px)`, width: thumb.w }} aria-hidden="true" />}
       {p.options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === p.value} onClick={() => p.onChange(o.value)}>
           {o.label}
@@ -60,7 +60,7 @@ export function SegmentedControl<T extends string>(p: { options: { value: T; lab
 
 export function Switch(p: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode }) {
   return (
-    <label className="ads-switch">
+    <label className="ds-switch">
       <input type="checkbox" role="switch" checked={p.checked} onChange={(e) => p.onChange(e.target.checked)} />
       {p.label && <span>{p.label}</span>}
     </label>
@@ -69,15 +69,15 @@ export function Switch(p: { checked: boolean; onChange: (v: boolean) => void; la
 
 const STATUS_WORD = { online: 'Online', warning: 'Warning', offline: 'Offline', idle: 'Not connected' };
 export function StatusPill({ status, children }: { status: keyof typeof STATUS_WORD; children?: ReactNode }) {
-  return <span className={cx('ads-pill', `ads-pill-${status}`)}>{children ?? STATUS_WORD[status]}</span>;
+  return <span className={cx('ds-pill', `ds-pill-${status}`)}>{children ?? STATUS_WORD[status]}</span>;
 }
 
 export function GroupedList(p: { header?: ReactNode; footer?: ReactNode; children: ReactNode }) {
   return (
-    <section className="ads-group">
-      {p.header && <div className="ads-group-header">{p.header}</div>}
-      <div className="ads-group-body">{p.children}</div>
-      {p.footer && <div className="ads-group-footer">{p.footer}</div>}
+    <section className="ds-group">
+      {p.header && <div className="ds-group-header">{p.header}</div>}
+      <div className="ds-group-body">{p.children}</div>
+      {p.footer && <div className="ds-group-footer">{p.footer}</div>}
     </section>
   );
 }
@@ -86,14 +86,14 @@ export function ListRow(p: { title: ReactNode; subtitle?: ReactNode; detail?: Re
   const inner = (
     <>
       {p.leading}
-      <div className="ads-row-main">
-        <span className="ads-row-title">{p.title}</span>
-        {p.subtitle && <span className="ads-row-sub">{p.subtitle}</span>}
+      <div className="ds-row-main">
+        <span className="ds-row-title">{p.title}</span>
+        {p.subtitle && <span className="ds-row-sub">{p.subtitle}</span>}
       </div>
-      {p.detail != null && <span className="ads-row-detail">{p.detail}</span>}
+      {p.detail != null && <span className="ds-row-detail">{p.detail}</span>}
       {p.accessory}
       {(p.onClick || p.href) && (
-        <svg className="ads-row-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+        <svg className="ds-row-chevron" viewBox="0 0 8 14" fill="none" aria-hidden="true">
           <path d="M1.5 1.5 6.5 7l-5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
@@ -101,26 +101,26 @@ export function ListRow(p: { title: ReactNode; subtitle?: ReactNode; detail?: Re
   );
   if (p.href)
     return (
-      <a className="ads-row ads-row-link" href={p.href}>
+      <a className="ds-row ds-row-link" href={p.href}>
         {inner}
       </a>
     );
   return p.onClick ? (
-    <button type="button" className="ads-row" onClick={p.onClick}>
+    <button type="button" className="ds-row" onClick={p.onClick}>
       {inner}
     </button>
   ) : (
-    <div className="ads-row">{inner}</div>
+    <div className="ds-row">{inner}</div>
   );
 }
 
 export function TextField({ label, hint, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label?: ReactNode; hint?: ReactNode }) {
   const id = useId();
   return (
-    <div className={cx('ads-field', className)}>
-      {label && <label className="ads-field-label" htmlFor={rest.id ?? id}>{label}</label>}
-      <input id={id} className="ads-input" aria-describedby={hint ? `${id}-hint` : undefined} {...rest} />
-      {hint && <span id={`${id}-hint`} className="ads-field-hint">{hint}</span>}
+    <div className={cx('ds-field', className)}>
+      {label && <label className="ds-field-label" htmlFor={rest.id ?? id}>{label}</label>}
+      <input id={id} className="ds-input" aria-describedby={hint ? `${id}-hint` : undefined} {...rest} />
+      {hint && <span id={`${id}-hint`} className="ds-field-hint">{hint}</span>}
     </div>
   );
 }
@@ -128,9 +128,9 @@ export function TextField({ label, hint, className, ...rest }: InputHTMLAttribut
 export function TextArea({ label, value, onChange, rows = 3 }: { label: ReactNode; value: string; onChange: (v: string) => void; rows?: number }) {
   const id = useId();
   return (
-    <div className="ads-field">
-      <label className="ads-field-label" htmlFor={id}>{label}</label>
-      <textarea id={id} className="ads-input" rows={rows} value={value} onChange={(e) => onChange(e.target.value)} />
+    <div className="ds-field">
+      <label className="ds-field-label" htmlFor={id}>{label}</label>
+      <textarea id={id} className="ds-input" rows={rows} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
@@ -138,9 +138,9 @@ export function TextArea({ label, value, onChange, rows = 3 }: { label: ReactNod
 export function Select({ label, children, className, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label?: ReactNode }) {
   const id = useId();
   return (
-    <div className={cx('ads-field', className)}>
-      {label && <label className="ads-field-label" htmlFor={id}>{label}</label>}
-      <select id={id} className="ads-input" {...rest}>
+    <div className={cx('ds-field', className)}>
+      {label && <label className="ds-field-label" htmlFor={id}>{label}</label>}
+      <select id={id} className="ds-input" {...rest}>
         {children}
       </select>
     </div>

@@ -180,8 +180,8 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
                 <option key={g.id} value={g.id}>{g.name}</option>
               ))}
             </Select>
-            <div className="ads-field">
-              <span className="ads-field-label">Orientation</span>
+            <div className="ds-field">
+              <span className="ds-field-label">Orientation</span>
               <SegmentedControl
                 label="Orientation"
                 value={screen.orientation}

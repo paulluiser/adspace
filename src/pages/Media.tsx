@@ -140,8 +140,8 @@ function TextEditor({ value, onChange }: { value: TextContent; onChange: (t: Tex
   const set = (patch: Partial<TextContent>) => onChange({ ...value, ...patch });
   return (
     <>
-      <div className="ads-field">
-        <span className="ads-field-label">Layout</span>
+      <div className="ds-field">
+        <span className="ds-field-label">Layout</span>
         <SegmentedControl
           label="Layout"
           value={value.layout}
@@ -149,8 +149,8 @@ function TextEditor({ value, onChange }: { value: TextContent; onChange: (t: Tex
           options={[{ value: 'hero', label: 'Headline' }, { value: 'list', label: 'List' }]}
         />
       </div>
-      <div className="ads-field">
-        <span className="ads-field-label">Theme · {THEMES.find((t) => t.value === value.theme)?.label}</span>
+      <div className="ds-field">
+        <span className="ds-field-label">Theme · {THEMES.find((t) => t.value === value.theme)?.label}</span>
         <div className="swatches" role="radiogroup" aria-label="Theme">
           {THEMES.map((t) => (
             <button

@@ -46,7 +46,7 @@ function GroupCard({ group, state, now }: { group: Group; state: State; now: Dat
   const res = resolveForGroup(state, group.id, now);
 
   return (
-    <section className="ads-card group-card">
+    <section className="ds-card group-card">
       <div className="group-head">
         <div className="min0">
           <input className="title-input small-title" aria-label="Group name" value={group.name} onChange={(e) => updateGroup(group.id, { name: e.target.value })} />
@@ -124,9 +124,9 @@ function SlotRow({ s, state }: { s: Schedule; state: State }) {
         ))}
       </div>
       <div className="times">
-        <input className="ads-input time" type="time" aria-label="Start" value={s.start} onChange={(e) => updateSchedule(s.id, { start: e.target.value })} />
+        <input className="ds-input time" type="time" aria-label="Start" value={s.start} onChange={(e) => updateSchedule(s.id, { start: e.target.value })} />
         <span className="muted">to</span>
-        <input className="ads-input time" type="time" aria-label="End" value={s.end} onChange={(e) => updateSchedule(s.id, { end: e.target.value })} />
+        <input className="ds-input time" type="time" aria-label="End" value={s.end} onChange={(e) => updateSchedule(s.id, { end: e.target.value })} />
       </div>
       {(s.days.length === 0 || s.start === s.end) && (
         <span className="error">{s.days.length === 0 ? 'Pick at least one day, or this slot never plays.' : 'Start and end are the same, so this slot never plays.'}</span>

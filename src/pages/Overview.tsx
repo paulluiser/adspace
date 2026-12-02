@@ -97,9 +97,9 @@ export function Overview() {
         <section className="section">
           <h2 className="section-title">Alerts</h2>
           {alerts.length === 0 ? (
-            <div className="ads-card quiet-card">All screens are healthy.</div>
+            <div className="ds-card quiet-card">All screens are healthy.</div>
           ) : (
-            <ul className="alerts ads-card">
+            <ul className="alerts ds-card">
               {alerts.map((a, i) => (
                 <li key={i}>
                   <StatusPill status={a.tone}>{a.tone === 'offline' ? 'Offline' : 'Warning'}</StatusPill>

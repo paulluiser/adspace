@@ -37,12 +37,12 @@ export function PlaylistsPage({ selectedId }: { selectedId?: string }) {
       </header>
 
       <div className="master-detail">
-        <nav className="pl-list ads-group-body" aria-label="Playlists">
+        <nav className="pl-list ds-group-body" aria-label="Playlists">
           {state.playlists.map((p) => (
-            <a key={p.id} href={`#/playlists/${p.id}`} className="ads-row pl-link" aria-current={p.id === selected?.id ? 'true' : undefined}>
-              <div className="ads-row-main">
-                <span className="ads-row-title">{p.name || 'Untitled playlist'}</span>
-                <span className="ads-row-sub">
+            <a key={p.id} href={`#/playlists/${p.id}`} className="ds-row pl-link" aria-current={p.id === selected?.id ? 'true' : undefined}>
+              <div className="ds-row-main">
+                <span className="ds-row-title">{p.name || 'Untitled playlist'}</span>
+                <span className="ds-row-sub">
                   {p.items.length} items · {formatDuration(playlistSeconds(p))}
                 </span>
               </div>
@@ -123,7 +123,7 @@ function PlaylistEditor({ playlist }: { playlist: Playlist }) {
         />
       ) : (
         <>
-          <ol className="pl-items ads-group-body" ref={list} aria-label="Playlist items. Drag to reorder, or use the move buttons.">
+          <ol className="pl-items ds-group-body" ref={list} aria-label="Playlist items. Drag to reorder, or use the move buttons.">
             {playlist.items.map((it, i) => {
               const m = byId.get(it.mediaId);
               const over = drag && drag.over === i && drag.from !== i ? (drag.from < i ? ' drop-below' : ' drop-above') : '';
@@ -131,7 +131,7 @@ function PlaylistEditor({ playlist }: { playlist: Playlist }) {
                 <li
                   key={it.id}
                   data-flip={it.id}
-                  className={`ads-row pl-item${drag?.from === i ? ' is-dragging' : ''}${over}`}
+                  className={`ds-row pl-item${drag?.from === i ? ' is-dragging' : ''}${over}`}
                   draggable
                   onDragStart={(e) => {
                     e.dataTransfer.effectAllowed = 'move';
@@ -159,9 +159,9 @@ function PlaylistEditor({ playlist }: { playlist: Playlist }) {
                       <Slide media={m} />
                     </Stage>
                   </div>
-                  <div className="ads-row-main">
-                    <span className="ads-row-title">{m?.name ?? 'Removed'}</span>
-                    <span className="ads-row-sub">{m?.kind === 'text' ? 'Slide' : m ? m.kind[0].toUpperCase() + m.kind.slice(1) : ''}</span>
+                  <div className="ds-row-main">
+                    <span className="ds-row-title">{m?.name ?? 'Removed'}</span>
+                    <span className="ds-row-sub">{m?.kind === 'text' ? 'Slide' : m ? m.kind[0].toUpperCase() + m.kind.slice(1) : ''}</span>
                   </div>
                   <label className="dur">
                     <input
