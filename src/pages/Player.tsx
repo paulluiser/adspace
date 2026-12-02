@@ -3,7 +3,8 @@ import { Component, type ReactNode } from 'react';
 import { hasState, loadPlayerCache, playerGoodbye, playerSync, preparePlaying, setPlayerPrepare, useStore, type PlayerCommand } from '../lib/store';
 import { cleanupMedia, neededUrls, prepareMedia, requestPersistentStorage, type Readiness } from '../lib/offline';
 import { PAIR_TTL_MS, pollPairing, requestPairingCode } from '../lib/live';
-import { resolveForScreen } from '../lib/schedule';
+import { resolveForScreen, wallOf } from '../lib/schedule';
+import { WallContent, WallSlice } from '../components/WallCanvas';
 import type { PlaySource } from '../lib/types';
 import { PlaylistPlayer } from '../components/PlaylistPlayer';
 import { LayoutPlayer } from '../components/LayoutPlayer';
@@ -153,6 +154,7 @@ function Playback({ token }: { token: string }) {
   const outage = useRef<{ since: number; plays: number } | null>(readOutage());
   const lastItemAt = useRef(Date.now());
   const zones = useRef<Record<string, string>>({});
+  const wallRef = useRef<{ id: string; c: number; r: number } | undefined>(undefined);
 
   // Download every file this screen needs before new content goes live; drop files it no longer needs.
   useEffect(() => {
@@ -202,6 +204,7 @@ function Playback({ token }: { token: string }) {
           visible: document.visibilityState === 'visible',
           offline: { ...readiness.current },
           zones: { ...zones.current },
+          wall: wallRef.current,
           },
           report,
         );
@@ -327,6 +330,7 @@ function Playback({ token }: { token: string }) {
       }}
       onZones={(map) => (zones.current = map)}
       onZoneItem={(zoneId, id) => (zones.current = { ...zones.current, [zoneId]: id })}
+      onWall={(w) => (wallRef.current = w)}
     />
   );
 }
@@ -342,6 +346,7 @@ function PlaybackStage(p: {
   onAlive: () => void;
   onZones: (zones: Record<string, string>) => void;
   onZoneItem: (zoneId: string, mediaId: string) => void;
+  onWall: (w: { id: string; c: number; r: number } | undefined) => void;
   onItem: (mediaId: string | null, playlistId: string | null, source: PlaySource) => void;
 }) {
   const state = useStore();
@@ -364,12 +369,31 @@ function PlaybackStage(p: {
   if (!res.layout) p.onZones({});
   // Content that never advances (one slide, a layout of clocks, nothing scheduled) still counts as alive for the watchdog.
   if (res.layout || !res.playlist || res.playlist.items.length < 2) p.onAlive();
-  const layout = res.layout;
+  const tile = wallOf(state, screen.id);
+  p.onWall(tile ? { id: tile.wall.id, c: tile.c, r: tile.r } : undefined);
+  const layout = tile ? null : res.layout;
   const main = layout ? mainZone(layout) : null;
 
   return (
     <div className="player stage-full" onDoubleClick={p.onTap}>
-      {layout ? (
+      {tile ? (
+        res.playlist || res.layout ? (
+          <WallSlice wall={tile.wall} c={tile.c} r={tile.r}>
+            <WallContent
+              state={state}
+              res={res}
+              skipWeb={!p.online}
+              onItem={(id) => p.onItem(id, res.playlist?.id ?? res.layout?.id ?? null, 'wall')}
+            />
+          </WallSlice>
+        ) : (
+          <div className="player-idle">
+            <Mark />
+            <p>{tile.wall.name}</p>
+            <p className="player-idle-sub">Nothing is set to play on this wall yet.</p>
+          </div>
+        )
+      ) : layout ? (
         <LayoutPlayer
           layout={layout}
           playlists={state.playlists}
@@ -392,8 +416,10 @@ function PlaybackStage(p: {
       )}
       {p.identify && (
         <div className="identify" role="status">
-          <div className="identify-name">{screen.name}</div>
-          <div className="identify-sub">{screen.location}</div>
+          <div className="identify-name">{tile ? `Tile ${tile.r * tile.wall.cols + tile.c + 1}` : screen.name}</div>
+          <div className="identify-sub">
+            {tile ? `${tile.wall.name} · column ${tile.c + 1}, row ${tile.r + 1} · ${screen.name}` : screen.location}
+          </div>
         </div>
       )}
       {p.needTap && (

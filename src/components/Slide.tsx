@@ -5,7 +5,9 @@ import type { Media } from '../lib/types';
  * Renders one piece of content. Sizes use container-query units, so the same
  * slide works in a 160px thumbnail and on a 4K screen. The parent must be a `.stage`.
  */
-export function Slide({ media, live = false, onEnded }: { media: Media | undefined; live?: boolean; onEnded?: () => void }) {
+export type SlideSync = { clock: () => number; startedAt: number };
+
+export function Slide({ media, live = false, onEnded, sync }: { media: Media | undefined; live?: boolean; onEnded?: () => void; sync?: SlideSync }) {
   if (!media) return <div className="slide slide-missing">Content removed</div>;
   switch (media.kind) {
     case 'text':
@@ -15,7 +17,7 @@ export function Slide({ media, live = false, onEnded }: { media: Media | undefin
     case 'image':
       return <ImageSlide media={media} />;
     case 'video':
-      return <VideoSlide media={media} live={live} onEnded={onEnded} />;
+      return <VideoSlide media={media} live={live} onEnded={onEnded} sync={sync} />;
     case 'web':
       return <WebSlide media={media} live={live} />;
   }
@@ -74,12 +76,42 @@ function ImageSlide({ media }: { media: Media }) {
   );
 }
 
-function VideoSlide({ media, live, onEnded }: { media: Media; live: boolean; onEnded?: () => void }) {
+function VideoSlide({ media, live, onEnded, sync }: { media: Media; live: boolean; onEnded?: () => void; sync?: SlideSync }) {
   const src = media.url;
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (live && ref.current) ref.current.play().catch(() => {});
   }, [live, src]);
+
+  // On a video wall, every tile keeps its video on the shared clock: a big drift
+  // is corrected with a jump, a small one by playing slightly faster or slower.
+  useEffect(() => {
+    const v = ref.current;
+    if (!live || !sync || !v) return;
+    const target = () => {
+      const t = (sync.clock() - sync.startedAt) / 1000;
+      return v.duration ? t % v.duration : t;
+    };
+    const align = () => {
+      if (v.readyState < 1) return;
+      const drift = v.currentTime - target();
+      if (Math.abs(drift) > 0.5) {
+        v.currentTime = target();
+        v.playbackRate = 1;
+      } else if (Math.abs(drift) > 0.04) {
+        v.playbackRate = drift > 0 ? 0.95 : 1.05;
+      } else {
+        v.playbackRate = 1;
+      }
+    };
+    v.addEventListener('loadedmetadata', align);
+    const id = window.setInterval(align, 500);
+    align();
+    return () => {
+      clearInterval(id);
+      v.removeEventListener('loadedmetadata', align);
+    };
+  }, [live, sync?.startedAt, src]);
   return (
     <div className="slide slide-media">
       {src && <video ref={ref} src={src} muted playsInline preload="metadata" autoPlay={live} onEnded={onEnded} />}

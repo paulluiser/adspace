@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { flush, useStore } from '../lib/store';
 import { claimPairingCode, deviceCount, lastSeen, offlineReadiness, outageSummary, playerLink, screenWarning, sendCommand, statusOf, useHeartbeats, type CommandType } from '../lib/live';
 import { ApiError } from '../lib/api';
-import { resolveForScreen } from '../lib/schedule';
+import { resolveForScreen, wallOf } from '../lib/schedule';
 import { createScreen, deleteScreen, updateScreen } from '../lib/actions';
 import type { Screen } from '../lib/types';
 import { Stage } from '../components/Stage';
@@ -14,7 +14,13 @@ import { ContentOptions } from '../components/ContentOptions';
 import { contentById } from '../lib/layouts';
 import { go } from '../App';
 
-const SOURCE_LABEL = { override: 'Override', schedule: 'Time slot', default: 'Default', none: 'Nothing' } as const;
+/** "Wall tile 2 of Lobby wall", or null when the screen isn't on a wall. */
+function tileLabel(state: ReturnType<typeof useStore>, screenId: string) {
+  const t = wallOf(state, screenId);
+  return t ? `Wall tile ${t.r * t.wall.cols + t.c + 1} of ${t.wall.name}` : null;
+}
+
+const SOURCE_LABEL = { wall: 'Wall', override: 'Override', schedule: 'Time slot', default: 'Default', none: 'Nothing' } as const;
 
 /** Opens a player tab: a fresh one that shows a pairing code, or one already signed in as a screen. */
 export function openPlayer(screenId?: string) {
@@ -90,7 +96,7 @@ export function ScreensPage({ selectedId }: { selectedId?: string }) {
                         </div>
                       }
                       title={s.name}
-                      subtitle={[status === 'online' ? `Playing ${res.name ?? 'nothing'}${res.source === 'override' ? ' (override)' : ''}` : lastSeen(hb, now), s.location].filter(Boolean).join(' · ')}
+                      subtitle={[tileLabel(state, s.id), status === 'online' ? `Playing ${res.name ?? 'nothing'}${res.source === 'override' ? ' (override)' : ''}` : lastSeen(hb, now), s.location].filter(Boolean).join(' · ')}
                       accessory={screenWarning(hb, now) ? <StatusPill status="warning">{screenWarning(hb, now)}</StatusPill> : <StatusPill status={status} />}
                     />
                   );
@@ -114,6 +120,7 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
   const status = statusOf(hb);
   const res = resolveForScreen(state, screen);
   const groupName = state.groups.find((g) => g.id === screen.groupId)?.name ?? 'group';
+  const tile = wallOf(state, screen.id);
   const [confirm, setConfirm] = useState(false);
 
   return (
@@ -196,7 +203,14 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
                 <option key={g.id} value={g.id}>{g.name}</option>
               ))}
             </Select>
+            {tile && (
+              <p className="warning-note">
+                Plays tile {tile.r * tile.wall.cols + tile.c + 1} of the video wall “{tile.wall.name}”. The wall decides what it shows.{' '}
+                <a href={`#/walls/${tile.wall.id}`}>Manage the wall</a>
+              </p>
+            )}
             <Select
+              disabled={!!tile}
               label="Plays"
               value={screen.playlistOverride ?? ''}
               onChange={(e) => {

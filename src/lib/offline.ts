@@ -17,6 +17,7 @@ export function neededUrls(state: State, screenId: string): string[] {
   const group = state.groups.find((g) => g.id === screen.groupId);
   const playlistIds = new Set<string>();
   if (screen.playlistOverride) playlistIds.add(screen.playlistOverride);
+  for (const w of state.walls ?? []) if (w.contentId && Object.values(w.tiles).includes(screenId)) playlistIds.add(w.contentId);
   if (group?.defaultPlaylistId) playlistIds.add(group.defaultPlaylistId);
   for (const s of state.schedules) if (s.groupId === screen.groupId) playlistIds.add(s.playlistId);
   // Layouts: add the playlists of every zone.

@@ -6,7 +6,7 @@ export async function GET(req: Request) {
   const since = Number(new URL(req.url).searchParams.get('v') ?? 0);
   const version = await currentVersion();
   const hb = await heartbeats();
-  if (version && version === since) return json({ version, heartbeats: hb });
+  if (version && version === since) return json({ version, heartbeats: hb, now: Date.now() });
   const fresh = await readState();
-  return json({ version: fresh.version, state: fresh.state, heartbeats: hb });
+  return json({ version: fresh.version, state: fresh.state, heartbeats: hb, now: Date.now() });
 }

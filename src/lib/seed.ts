@@ -54,6 +54,7 @@ export function seedState(): State {
       { id: 's_l3_kitchen', name: 'Level 3 — Kitchen', groupId: 'g_floor3', location: 'Level 3, east', orientation: 'landscape', pairedAt: now - 4 * DAY },
     ],
     layouts: sampleLayouts(),
+    walls: [],
     schedules: [
       { id: 'sc_morning', groupId: 'g_lobby', playlistId: 'p_morning', days: [1, 2, 3, 4, 5], start: '07:00', end: '11:00', priority: 2 },
       { id: 'sc_evening', groupId: 'g_lobby', playlistId: 'p_evening', days: [1, 2, 3, 4, 5], start: '17:00', end: '22:00', priority: 2 },
@@ -100,6 +101,7 @@ function sampleLayouts(): Layout[] {
  * so older workspaces get the sample layouts (and the playlist they use) once.
  */
 export function upgradeState(state: State): State {
+  if (!Array.isArray(state.walls)) state = { ...state, walls: [] };
   if (Array.isArray(state.layouts)) return state;
   const haveSidebarMedia = ['m_townhall', 'm_pastry', 'm_cup'].every((id) => state.media.some((m) => m.id === id));
   const playlists = haveSidebarMedia && !state.playlists.some((p) => p.id === 'p_side') ? [...state.playlists, sidePlaylist(Date.now())] : state.playlists;

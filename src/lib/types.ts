@@ -1,5 +1,5 @@
 /** Why a screen is playing what it plays. */
-export type PlaySource = 'override' | 'schedule' | 'default' | 'none';
+export type PlaySource = 'wall' | 'override' | 'schedule' | 'default' | 'none';
 
 export type MediaKind = 'image' | 'video' | 'web' | 'text' | 'clock';
 export type SlideTheme = 'midnight' | 'blue' | 'sunbeam' | 'paper' | 'green' | 'orange';
@@ -66,6 +66,27 @@ export interface Layout {
   updatedAt: number;
 }
 
+/**
+ * A video wall: several identical screens mounted together to act as one big
+ * canvas. Each tile screen renders only its slice of the canvas; a shared clock
+ * keeps the tiles in step.
+ */
+export interface Wall {
+  id: string;
+  name: string;
+  cols: number;
+  rows: number;
+  /** Orientation of each tile screen. */
+  orientation: 'landscape' | 'portrait';
+  /** Width of the frame between neighbouring screens, as % of a tile's width. Content behind it is hidden so lines stay straight. */
+  bezel: number;
+  /** What plays across the whole wall: a playlist or layout id. */
+  contentId: string | null;
+  /** Tile position "col,row" → screen id. */
+  tiles: Record<string, string>;
+  updatedAt: number;
+}
+
 export interface Group { id: string; name: string; defaultPlaylistId: string | null }
 
 export interface Screen {
@@ -98,6 +119,7 @@ export interface State {
   screens: Screen[];
   schedules: Schedule[];
   layouts: Layout[];
+  walls: Wall[];
 }
 
 export interface Heartbeat {
@@ -121,4 +143,6 @@ export interface Heartbeat {
   lastOutage?: { from: number; to: number; plays: number };
   /** When a layout plays: what each zone is showing (zone id → media id). */
   zones?: Record<string, string>;
+  /** Set when the screen plays as a wall tile. */
+  wall?: { id: string; c: number; r: number };
 }

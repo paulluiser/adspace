@@ -19,6 +19,9 @@ export const IconPlaylist = () => (
 export const IconLayout = () => (
   <Icon><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M14 4.5v15M14 12h6.5" /></Icon>
 );
+export const IconWall = () => (
+  <Icon><rect x="2.5" y="4.5" width="9" height="6.5" rx="1.5" /><rect x="12.5" y="4.5" width="9" height="6.5" rx="1.5" /><rect x="2.5" y="13" width="9" height="6.5" rx="1.5" /><rect x="12.5" y="13" width="9" height="6.5" rx="1.5" /></Icon>
+);
 export const IconCalendar = () => (
   <Icon><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></Icon>
 );

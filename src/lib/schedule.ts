@@ -1,4 +1,4 @@
-import type { Layout, PlaySource, Playlist, Schedule, Screen, State } from './types';
+import type { Layout, PlaySource, Playlist, Schedule, Screen, State, Wall } from './types';
 import { contentById } from './layouts';
 
 export const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -56,8 +56,22 @@ export function resolveForGroup(state: State, groupId: string, now = new Date())
   return play(state, group?.defaultPlaylistId, 'default') ?? { playlist: null, source: 'none' };
 }
 
-/** A screen's own override wins; otherwise it follows its group. */
+/** The wall a screen belongs to, and its tile position. */
+export function wallOf(state: State, screenId: string): { wall: Wall; c: number; r: number } | null {
+  for (const wall of state.walls ?? []) {
+    for (const [pos, id] of Object.entries(wall.tiles)) {
+      if (id !== screenId) continue;
+      const [c, r] = pos.split(',').map(Number);
+      if (c < wall.cols && r < wall.rows) return { wall, c, r };
+    }
+  }
+  return null;
+}
+
+/** A wall tile plays the wall's content; otherwise the screen's own override wins; otherwise it follows its group. */
 export function resolveForScreen(state: State, screen: Screen, now = new Date()): Resolution {
+  const w = wallOf(state, screen.id);
+  if (w) return play(state, w.wall.contentId, 'wall') ?? { playlist: null, source: 'none' };
   return play(state, screen.playlistOverride, 'override') ?? resolveForGroup(state, screen.groupId, now);
 }
 

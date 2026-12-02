@@ -1,6 +1,6 @@
 import { update, uid } from './store';
 import { uploadMedia, type Progress } from './upload';
-import type { Group, Layout, Media, Playlist, Schedule, Screen, TextContent, Zone } from './types';
+import type { Group, Layout, Media, Playlist, Schedule, Screen, TextContent, Wall, Zone } from './types';
 import { layoutFromPreset, type Preset } from './layouts';
 
 // Media ---------------------------------------------------------------------
@@ -113,6 +113,7 @@ export function deletePlaylist(id: string) {
     groups: s.groups.map((g) => (g.defaultPlaylistId === id ? { ...g, defaultPlaylistId: null } : g)),
     screens: s.screens.map((x) => (x.playlistOverride === id ? { ...x, playlistOverride: null } : x)),
     layouts: (s.layouts ?? []).map((l) => ({ ...l, zones: l.zones.map((z) => (z.playlistId === id ? { ...z, playlistId: null } : z)) })),
+    walls: (s.walls ?? []).map((w) => (w.contentId === id ? { ...w, contentId: null } : w)),
   }));
 }
 
@@ -156,7 +157,11 @@ export function updateScreen(id: string, patch: Partial<Screen>) {
 }
 
 export function deleteScreen(id: string) {
-  update((s) => ({ ...s, screens: s.screens.filter((x) => x.id !== id) }));
+  update((s) => ({
+    ...s,
+    screens: s.screens.filter((x) => x.id !== id),
+    walls: (s.walls ?? []).map((w) => ({ ...w, tiles: Object.fromEntries(Object.entries(w.tiles).filter(([, sid]) => sid !== id)) })),
+  }));
 }
 
 // Layouts -------------------------------------------------------------------
@@ -195,8 +200,39 @@ export function deleteLayout(id: string) {
   update((s) => ({
     ...s,
     layouts: (s.layouts ?? []).filter((l) => l.id !== id),
+    walls: (s.walls ?? []).map((w) => (w.contentId === id ? { ...w, contentId: null } : w)),
     schedules: s.schedules.filter((x) => x.playlistId !== id),
     groups: s.groups.map((g) => (g.defaultPlaylistId === id ? { ...g, defaultPlaylistId: null } : g)),
     screens: s.screens.map((x) => (x.playlistOverride === id ? { ...x, playlistOverride: null } : x)),
   }));
+}
+
+// Video walls ---------------------------------------------------------------
+export function createWall(name: string, cols = 2, rows = 2) {
+  const wall: Wall = { id: uid('w'), name, cols, rows, orientation: 'landscape', bezel: 1, contentId: null, tiles: {}, updatedAt: Date.now() };
+  update((s) => ({ ...s, walls: [...(s.walls ?? []), wall] }));
+  return wall;
+}
+
+export function updateWall(id: string, patch: Partial<Wall>) {
+  update((s) => ({ ...s, walls: (s.walls ?? []).map((w) => (w.id === id ? { ...w, ...patch, updatedAt: Date.now() } : w)) }));
+}
+
+/** Put a screen on a tile (or clear the tile with null). A screen can only be on one tile of one wall. */
+export function assignTile(wallId: string, c: number, r: number, screenId: string | null) {
+  update((s) => ({
+    ...s,
+    walls: (s.walls ?? []).map((w) => {
+      const tiles = Object.fromEntries(Object.entries(w.tiles).filter(([, sid]) => sid !== screenId));
+      if (w.id === wallId) {
+        if (screenId) tiles[`${c},${r}`] = screenId;
+        else delete tiles[`${c},${r}`];
+      }
+      return { ...w, tiles, updatedAt: w.id === wallId ? Date.now() : w.updatedAt };
+    }),
+  }));
+}
+
+export function deleteWall(id: string) {
+  update((s) => ({ ...s, walls: (s.walls ?? []).filter((w) => w.id !== id) }));
 }

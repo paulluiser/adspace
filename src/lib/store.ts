@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Heartbeat, State } from './types';
 import { api } from './api';
 import { upgradeState } from './seed';
+import { recordServerTime } from './clock';
 
 /**
  * The workspace, synced with the server.
@@ -84,7 +85,9 @@ function applyHeartbeats(hb: Record<string, HbWire>) {
 
 export async function adminSync() {
   const seq = editSeq;
-  const res = await api<{ version: number; state?: State; heartbeats: Record<string, HbWire> }>(`/api/sync?v=${version}`);
+  const sentAt = Date.now();
+  const res = await api<{ version: number; state?: State; heartbeats: Record<string, HbWire>; now?: number }>(`/api/sync?v=${version}`);
+  recordServerTime(res.now ?? 0, sentAt, Date.now());
   applyHeartbeats(res.heartbeats);
   // Never overwrite edits made while this request was in flight.
   if (res.state && seq === editSeq && !saving) {
@@ -179,11 +182,13 @@ async function applyPending() {
 }
 
 export async function playerSync(token: string, instance: string, hb: Omit<Heartbeat, 'at'>, report?: { ms: number; plays: number }) {
-  const res = await api<{ unpaired?: boolean; version?: number; state?: State; commands?: PlayerCommand[]; build?: string }>('/api/player', {
+  const sentAt = Date.now();
+  const res = await api<{ unpaired?: boolean; version?: number; state?: State; commands?: PlayerCommand[]; build?: string; now?: number }>('/api/player', {
     method: 'POST',
     admin: false,
     body: JSON.stringify({ token, v: pending?.version ?? version, hb, instance, report }),
   });
+  recordServerTime(res.now ?? 0, sentAt, Date.now());
   if (res.unpaired) return { unpaired: true, commands: [] as PlayerCommand[], outdated: false };
   if (res.state) pending = { state: upgradeState(res.state), version: res.version ?? 0, attempts: 0 };
   void applyPending();

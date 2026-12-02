@@ -1,6 +1,6 @@
 # Phase C — Video walls and multi-zone layouts
 
-Status: **Part 1 (layouts) v1 implemented** (2 December 2026). Part 2 (video walls) and adaptive zones are not started.
+Status: **Part 1 (layouts) and Part 2 (video walls) v1 implemented** (2 December 2026). Adaptive zones, the free grid editor and pre-cropped video renditions are not started.
 
 Two related gaps:
 
@@ -81,6 +81,14 @@ Three levels, from simplest to smartest:
 - **Total: about 5–8 days**, plus testing on at least 2 identical physical screens
 
 ---
+
+### What v1 shipped (walls)
+- A Walls page (`#/walls`): arrangement 1–4 columns × 1–4 rows, tile orientation, bezel slider, content (a playlist or a layout), a screen per tile (a screen moves off any other tile), Identify tiles, and a live preview showing tile labels, status and bezel lines. Warns when tiles report different screen sizes.
+- Shared server clock (`src/lib/clock.ts`): sync replies carry server time; the lowest-round-trip sample is kept and saved for offline use.
+- Clock-synced playback: `PlaylistPlayer` with `sync` works out the current item from the shared clock and wakes exactly at boundaries; layout zones and tickers follow the same clock; videos correct drift by jumping (over 0.5 s) or by playing at 95–105% speed.
+- Each tile renders the full canvas and shifts it to show its own slice (`WallSlice`), with bezel compensation.
+- Wall membership takes priority over a screen's override and group; the Screens page shows "Wall tile N of …" and disables Plays for tiles; offline prep includes the wall's content; Identify shows the tile number.
+- Verified locally with two player tabs as a 2 × 1 wall: slide changes landed within 1–2 ms of each other.
 
 ## Suggested order
 1. **Layouts first** (Part 1, without the adaptive zones). They're the foundation, since a wall is essentially a big layout split across screens, and single screens benefit immediately.
