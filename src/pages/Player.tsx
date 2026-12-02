@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { hasState, loadPlayerCache, playerSync, useStore, type PlayerCommand } from '../lib/store';
+import { hasState, loadPlayerCache, playerGoodbye, playerSync, useStore, type PlayerCommand } from '../lib/store';
 import { PAIR_TTL_MS, pollPairing, requestPairingCode } from '../lib/live';
 import { resolveForScreen } from '../lib/schedule';
 import { PlaylistPlayer } from '../components/PlaylistPlayer';
@@ -121,6 +121,7 @@ function Playback({ token }: { token: string }) {
   const meta = useRef({ playlistId: null as string | null, source: 'none' as 'schedule' | 'default' | 'none' });
   const syncNow = useRef<() => void>(() => {});
   const seen = useRef(new Set<string>());
+  const instance = useRef(crypto.randomUUID?.() ?? Math.random().toString(36).slice(2));
 
   // Poll the server: heartbeat out, updates and commands back.
   useEffect(() => {
@@ -131,7 +132,7 @@ function Playback({ token }: { token: string }) {
     const tick = async () => {
       window.clearTimeout(timer);
       try {
-        const res = await playerSync(token, {
+        const res = await playerSync(token, instance.current, {
           playlistId: meta.current.playlistId,
           mediaId: mediaId.current,
           source: meta.current.source,
@@ -139,6 +140,7 @@ function Playback({ token }: { token: string }) {
           height: window.innerHeight,
           online: navigator.onLine,
           fullscreen: !!document.fullscreenElement,
+          visible: document.visibilityState === 'visible',
         });
         if (!alive) return;
         setOnline(true);
@@ -156,9 +158,17 @@ function Playback({ token }: { token: string }) {
     };
     syncNow.current = () => void tick();
     tick();
+    // Report closing right away, and report hide/show without waiting for the next poll.
+    const bye = () => playerGoodbye(token, instance.current);
+    const onVisibility = () => void tick();
+    window.addEventListener('pagehide', bye);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       alive = false;
       window.clearTimeout(timer);
+      window.removeEventListener('pagehide', bye);
+      document.removeEventListener('visibilitychange', onVisibility);
+      bye();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);

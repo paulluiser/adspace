@@ -65,4 +65,10 @@ export interface Heartbeat {
   height: number;
   online: boolean;
   fullscreen?: boolean;
+  /** Whether the player tab is visible (not minimized or in a background tab). */
+  visible?: boolean;
+  /** Player tabs heard from recently, by tab id. More than one means duplicate players. */
+  instances?: Record<string, number>;
+  /** The last player tab closed. */
+  left?: boolean;
 }

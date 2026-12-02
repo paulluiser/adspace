@@ -70,7 +70,14 @@ type HbWire = Heartbeat & { age: number };
 function applyHeartbeats(hb: Record<string, HbWire>) {
   heartbeats.clear();
   const now = Date.now();
-  for (const [id, h] of Object.entries(hb)) heartbeats.set(id, { ...h, at: now - h.age });
+  for (const [id, h] of Object.entries(hb)) {
+    // Convert server timestamps to this browser's clock.
+    const at = now - h.age;
+    const shift = at - h.at;
+    const instances: Record<string, number> = {};
+    for (const [k, t] of Object.entries(h.instances ?? {})) instances[k] = t + shift;
+    heartbeats.set(id, { ...h, at, instances });
+  }
 }
 
 export async function adminSync() {
@@ -121,11 +128,11 @@ export function loadPlayerCache() {
   }
 }
 
-export async function playerSync(token: string, hb: Omit<Heartbeat, 'at'>) {
+export async function playerSync(token: string, instance: string, hb: Omit<Heartbeat, 'at'>) {
   const res = await api<{ unpaired?: boolean; version?: number; state?: State; commands?: PlayerCommand[] }>('/api/player', {
     method: 'POST',
     admin: false,
-    body: JSON.stringify({ token, v: version, hb }),
+    body: JSON.stringify({ token, v: version, hb, instance }),
   });
   if (res.unpaired) return { unpaired: true, commands: [] as PlayerCommand[] };
   if (res.state) {
@@ -139,6 +146,13 @@ export async function playerSync(token: string, hb: Omit<Heartbeat, 'at'>) {
     emit();
   }
   return { unpaired: false, commands: res.commands ?? [] };
+}
+
+/** Tell the server this player tab is closing, so the screen shows offline right away. */
+export function playerGoodbye(token: string, instance: string) {
+  const body = JSON.stringify({ token, instance, bye: true });
+  if (!navigator.sendBeacon?.('/api/player', new Blob([body], { type: 'application/json' })))
+    fetch('/api/player', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(() => {});
 }
 
 export const uid = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 9)}`;

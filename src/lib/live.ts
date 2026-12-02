@@ -7,22 +7,40 @@ import { getHeartbeat, subscribeStore } from './store';
  * Live channel between the admin and screens, over the API. Screens poll every
  * few seconds; commands and changes ride back on that poll.
  */
-export const ONLINE_MS = 15_000;
+export const ONLINE_MS = 12_000;
 
 export type ScreenStatus = 'online' | 'offline' | 'idle';
 export function statusOf(hb: Heartbeat | null, now = Date.now()): ScreenStatus {
   if (!hb) return 'idle';
+  if (hb.left) return 'offline';
   return now - hb.at < ONLINE_MS ? 'online' : 'offline';
+}
+
+/** How many player tabs are playing this screen right now. */
+export function deviceCount(hb: Heartbeat | null, now = Date.now()) {
+  if (!hb || hb.left) return 0;
+  return Object.values(hb.instances ?? {}).filter((t) => now - t < ONLINE_MS).length || (now - hb.at < ONLINE_MS ? 1 : 0);
+}
+
+/** A short warning when an online screen isn't in the state it appears to be. */
+export function screenWarning(hb: Heartbeat | null, now = Date.now()): string | null {
+  if (statusOf(hb, now) !== 'online') return null;
+  const n = deviceCount(hb, now);
+  if (n > 1) return `Open on ${n} devices`;
+  if (hb!.visible === false) return 'Player tab is hidden';
+  return null;
 }
 
 export function lastSeen(hb: Heartbeat | null, now = Date.now()) {
   if (!hb) return 'Never connected';
+  const label = hb.left ? 'Disconnected' : 'Last seen';
   const s = Math.max(0, Math.round((now - hb.at) / 1000));
-  if (s < 60) return `Last seen ${s}s ago`;
+  if (s < 10) return hb.left ? 'Disconnected just now' : 'Last seen just now';
+  if (s < 60) return `${label} ${s}s ago`;
   const m = Math.round(s / 60);
-  if (m < 60) return `Last seen ${m} min ago`;
+  if (m < 60) return `${label} ${m} min ago`;
   const h = Math.round(m / 60);
-  return `Last seen ${h < 24 ? `${h} h` : `${Math.round(h / 24)} d`} ago`;
+  return `${label} ${h < 24 ? `${h} h` : `${Math.round(h / 24)} d`} ago`;
 }
 
 /** Re-render when heartbeats arrive, and every `ms` so "seen 5s ago" stays current. */

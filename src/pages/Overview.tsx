@@ -1,5 +1,5 @@
 import { useStore } from '../lib/store';
-import { lastSeen, statusOf, useHeartbeats } from '../lib/live';
+import { lastSeen, screenWarning, statusOf, useHeartbeats } from '../lib/live';
 import { resolveForScreen } from '../lib/schedule';
 import { Stage } from '../components/Stage';
 import { Slide } from '../components/Slide';
@@ -13,12 +13,13 @@ export function Overview() {
   const now = Date.now();
   const rows = state.screens.map((s) => {
     const hb = readHb(s.id);
-    return { screen: s, hb, status: statusOf(hb, now), resolution: resolveForScreen(state, s) };
+    return { screen: s, hb, status: statusOf(hb, now), warning: screenWarning(hb, now), resolution: resolveForScreen(state, s) };
   });
   const online = rows.filter((r) => r.status === 'online').length;
   const mediaById = new Map(state.media.map((m) => [m.id, m]));
 
   const alerts = [
+    ...rows.filter((r) => r.warning).map((r) => ({ tone: 'warning' as const, text: `${r.screen.name}: ${r.warning!.toLowerCase()}`, meta: r.warning!.startsWith('Open on') ? 'Close the extra player tabs so only one device shows this screen' : 'It may not be visible on the display' })),
     ...rows.filter((r) => r.status === 'offline').map((r) => ({ tone: 'offline' as const, text: `${r.screen.name} went offline`, meta: `${lastSeen(r.hb, now)}` })),
     ...state.groups
       .filter((g) => state.screens.some((s) => s.groupId === g.id))
@@ -70,7 +71,7 @@ export function Overview() {
         <section className="section">
           <h2 className="section-title">Live screens</h2>
           <div className="screen-grid stagger">
-            {rows.map(({ screen, hb, status, resolution }) => {
+            {rows.map(({ screen, hb, status, warning, resolution }) => {
               const live = status === 'online' && hb?.mediaId ? mediaById.get(hb.mediaId) : undefined;
               return (
                 <a key={screen.id} className="screen-card" href={`#/screens/${screen.id}`} aria-label={`${screen.name}, ${status === 'online' ? 'online' : status === 'idle' ? 'not connected' : 'offline'}`}>
@@ -86,7 +87,7 @@ export function Overview() {
                         {status === 'online' ? resolution.playlist?.name ?? 'Nothing scheduled' : `${lastSeen(hb, now)}`}
                       </div>
                     </div>
-                    <StatusPill status={status} />
+                    {warning ? <StatusPill status="warning">{warning}</StatusPill> : <StatusPill status={status} />}
                   </div>
                 </a>
               );

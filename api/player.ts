@@ -1,16 +1,47 @@
 import { currentVersion, error, json, readState, screenFromToken, takeCommands } from '../server/core.js';
 import { kv } from '../server/kv.js';
 
+const LIVE_MS = 12_000;
+
+type Stored = Record<string, unknown> & { at: number; instances?: Record<string, number>; left?: boolean };
+
 /**
  * Player poll: reports the screen's heartbeat, collects pending commands,
  * and returns the workspace only when it changed since the player's version.
+ *
+ * Each open player tab sends its own `instance` id, so the admin can see when
+ * one screen is playing on several devices. A closing tab sends `bye`, which
+ * marks the screen offline immediately instead of waiting for heartbeats to stop.
  */
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => null)) as { token?: string; v?: number; hb?: Record<string, unknown> } | null;
+  const body = (await req.json().catch(() => null)) as
+    | { token?: string; v?: number; hb?: Record<string, unknown>; instance?: string; bye?: boolean }
+    | null;
   const screenId = screenFromToken(body?.token);
   if (!screenId) return error('Unknown screen', 401);
 
-  await kv.hset('hb', screenId, JSON.stringify({ ...(body?.hb ?? {}), at: Date.now() }));
+  const now = Date.now();
+  const instance = typeof body?.instance === 'string' ? body.instance.slice(0, 64) : 'unknown';
+  const prevRaw = await kv.hget('hb', screenId);
+  const prev: Stored | null = prevRaw ? JSON.parse(prevRaw) : null;
+
+  // Keep only instances heard from recently.
+  const instances: Record<string, number> = {};
+  for (const [id, at] of Object.entries(prev?.instances ?? {})) if (now - at < LIVE_MS && id !== instance) instances[id] = at;
+
+  if (body?.bye) {
+    // This tab is closing. If another tab still plays this screen, keep it online.
+    const others = Object.keys(instances).length;
+    const record: Stored = others
+      ? { ...(prev ?? {}), at: Math.max(...Object.values(instances)), instances }
+      : { ...(prev ?? {}), at: prev?.at ?? now, instances: {}, left: true, leftAt: now };
+    await kv.hset('hb', screenId, JSON.stringify(record));
+    return json({ ok: true });
+  }
+
+  instances[instance] = now;
+  await kv.hset('hb', screenId, JSON.stringify({ ...(body?.hb ?? {}), at: now, instances, left: false }));
+
   const [version, commands] = await Promise.all([currentVersion(), takeCommands(screenId)]);
   if (version && version === body?.v) return json({ screenId, version, commands });
 

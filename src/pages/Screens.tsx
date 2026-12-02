@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { flush, useStore } from '../lib/store';
-import { claimPairingCode, lastSeen, playerLink, sendCommand, statusOf, useHeartbeats, type CommandType } from '../lib/live';
+import { claimPairingCode, deviceCount, lastSeen, playerLink, screenWarning, sendCommand, statusOf, useHeartbeats, type CommandType } from '../lib/live';
 import { ApiError } from '../lib/api';
 import { resolveForScreen } from '../lib/schedule';
 import { createScreen, deleteScreen, updateScreen } from '../lib/actions';
@@ -89,7 +89,7 @@ export function ScreensPage({ selectedId }: { selectedId?: string }) {
                       }
                       title={s.name}
                       subtitle={[status === 'online' ? `Playing ${res.playlist?.name ?? 'nothing'}` : lastSeen(hb, now), s.location].filter(Boolean).join(' · ')}
-                      accessory={<StatusPill status={status} />}
+                      accessory={screenWarning(hb, now) ? <StatusPill status="warning">{screenWarning(hb, now)}</StatusPill> : <StatusPill status={status} />}
                     />
                   );
                 })}
@@ -132,6 +132,14 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
                   : lastSeen(hb)}
               </span>
             </div>
+            {deviceCount(hb) > 1 && (
+              <p className="warning-note" role="status">
+                This screen is open on {deviceCount(hb)} devices or tabs. Closing one keeps it online until the last one closes. Close the extras, or remove and re-pair the screen.
+              </p>
+            )}
+            {deviceCount(hb) === 1 && hb?.visible === false && (
+              <p className="warning-note" role="status">The player tab is hidden or minimized, so the display may not be showing it.</p>
+            )}
             <div className="row-gap wrap">
               <Button variant="tinted" icon={<IconExternal />} onClick={() => openPlayer(screen.id)}>Open player</Button>
               <Button
