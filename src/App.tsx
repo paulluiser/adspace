@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconCalendar, IconMedia, IconOverview, IconPlaylist, IconScreen } from './ui/icons';
+import { IconCalendar, IconLayout, IconMedia, IconOverview, IconPlaylist, IconScreen } from './ui/icons';
 import { Button, TextField } from './ui/adspace';
 import { Logo } from './ui/Logo';
 import { Toaster, toast } from './ui/toast';
@@ -10,6 +10,7 @@ import { setUploadConfig } from './lib/upload';
 import { Overview } from './pages/Overview';
 import { MediaPage } from './pages/Media';
 import { PlaylistsPage } from './pages/Playlists';
+import { LayoutsPage } from './pages/Layouts';
 import { SchedulesPage } from './pages/Schedules';
 import { ScreensPage } from './pages/Screens';
 import { PlayerPage } from './pages/Player';
@@ -40,10 +41,11 @@ const NAV = [
   { path: 'screens', label: 'Screens', icon: <IconScreen /> },
   { path: 'media', label: 'Media', icon: <IconMedia /> },
   { path: 'playlists', label: 'Playlists', icon: <IconPlaylist /> },
+  { path: 'layouts', label: 'Layouts', icon: <IconLayout /> },
   { path: 'schedules', label: 'Schedules', icon: <IconCalendar /> },
 ];
 
-const TITLES: Record<string, string> = { '': 'Overview', screens: 'Screens', media: 'Media', playlists: 'Playlists', schedules: 'Schedules' };
+const TITLES: Record<string, string> = { '': 'Overview', screens: 'Screens', media: 'Media', playlists: 'Playlists', layouts: 'Layouts', schedules: 'Schedules' };
 
 export function App() {
   const [section = '', param] = useHashRoute();
@@ -201,6 +203,7 @@ function Shell({ section, param, config }: { section: string; param?: string; co
           {section === 'screens' && <ScreensPage selectedId={param} />}
           {section === 'media' && <MediaPage />}
           {section === 'playlists' && <PlaylistsPage selectedId={param} />}
+          {section === 'layouts' && <LayoutsPage selectedId={param} />}
           {section === 'schedules' && <SchedulesPage />}
         </div>
       </main>

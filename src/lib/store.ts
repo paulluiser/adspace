@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Heartbeat, State } from './types';
 import { api } from './api';
+import { upgradeState } from './seed';
 
 /**
  * The workspace, synced with the server.
@@ -87,7 +88,7 @@ export async function adminSync() {
   applyHeartbeats(res.heartbeats);
   // Never overwrite edits made while this request was in flight.
   if (res.state && seq === editSeq && !saving) {
-    state = res.state;
+    state = upgradeState(res.state);
     version = res.version;
   }
   emit();
@@ -121,7 +122,7 @@ export function loadPlayerCache() {
   try {
     const raw = localStorage.getItem(CACHE);
     if (raw && !state) {
-      state = JSON.parse(raw);
+      state = upgradeState(JSON.parse(raw));
       emit();
     }
   } catch {
@@ -184,7 +185,7 @@ export async function playerSync(token: string, instance: string, hb: Omit<Heart
     body: JSON.stringify({ token, v: pending?.version ?? version, hb, instance, report }),
   });
   if (res.unpaired) return { unpaired: true, commands: [] as PlayerCommand[], outdated: false };
-  if (res.state) pending = { state: res.state, version: res.version ?? 0, attempts: 0 };
+  if (res.state) pending = { state: upgradeState(res.state), version: res.version ?? 0, attempts: 0 };
   void applyPending();
   // A newer version of AdSpace is deployed: this player reloads to pick it up.
   const outdated = !!(res.build && __BUILD__ && res.build !== __BUILD__);

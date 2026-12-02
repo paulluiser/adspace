@@ -6,6 +6,8 @@ import { PAIR_TTL_MS, pollPairing, requestPairingCode } from '../lib/live';
 import { resolveForScreen } from '../lib/schedule';
 import type { PlaySource } from '../lib/types';
 import { PlaylistPlayer } from '../components/PlaylistPlayer';
+import { LayoutPlayer } from '../components/LayoutPlayer';
+import { mainZone } from '../lib/layouts';
 import { Logo, Mark } from '../ui/Logo';
 
 /**
@@ -150,6 +152,7 @@ function Playback({ token }: { token: string }) {
   // The outage record survives reloads, so a screen that restarts while cut off still reports the whole stretch.
   const outage = useRef<{ since: number; plays: number } | null>(readOutage());
   const lastItemAt = useRef(Date.now());
+  const zones = useRef<Record<string, string>>({});
 
   // Download every file this screen needs before new content goes live; drop files it no longer needs.
   useEffect(() => {
@@ -198,6 +201,7 @@ function Playback({ token }: { token: string }) {
           fullscreen: !!document.fullscreenElement,
           visible: document.visibilityState === 'visible',
           offline: { ...readiness.current },
+          zones: { ...zones.current },
           },
           report,
         );
@@ -321,6 +325,8 @@ function Playback({ token }: { token: string }) {
         mediaId.current = id;
         meta.current = { playlistId, source };
       }}
+      onZones={(map) => (zones.current = map)}
+      onZoneItem={(zoneId, id) => (zones.current = { ...zones.current, [zoneId]: id })}
     />
   );
 }
@@ -334,6 +340,8 @@ function PlaybackStage(p: {
   onTap: () => void;
   notice: string;
   onAlive: () => void;
+  onZones: (zones: Record<string, string>) => void;
+  onZoneItem: (zoneId: string, mediaId: string) => void;
   onItem: (mediaId: string | null, playlistId: string | null, source: PlaySource) => void;
 }) {
   const state = useStore();
@@ -352,13 +360,28 @@ function PlaybackStage(p: {
 
   if (!screen) return <div className="player stage-full" />;
   const res = resolveForScreen(state, screen);
-  if (!res.playlist) p.onItem(null, null, 'none');
-  // A playlist that never advances (one slide, or nothing scheduled) still counts as alive for the watchdog.
-  if (!res.playlist || res.playlist.items.length < 2) p.onAlive();
+  if (!res.playlist && !res.layout) p.onItem(null, null, 'none');
+  if (!res.layout) p.onZones({});
+  // Content that never advances (one slide, a layout of clocks, nothing scheduled) still counts as alive for the watchdog.
+  if (res.layout || !res.playlist || res.playlist.items.length < 2) p.onAlive();
+  const layout = res.layout;
+  const main = layout ? mainZone(layout) : null;
 
   return (
     <div className="player stage-full" onDoubleClick={p.onTap}>
-      {res.playlist ? (
+      {layout ? (
+        <LayoutPlayer
+          layout={layout}
+          playlists={state.playlists}
+          media={state.media}
+          skipWeb={!p.online}
+          onZoneItem={(zoneId, mediaId) => {
+            p.onZoneItem(zoneId, mediaId);
+            // The largest zone stands in for the layout in single-item reports.
+            if (zoneId === main?.id) p.onItem(mediaId, layout.id, res.source);
+          }}
+        />
+      ) : res.playlist ? (
         <PlaylistPlayer playlist={res.playlist} media={state.media} skipWeb={!p.online} onItem={(id) => p.onItem(id, res.playlist!.id, res.source)} />
       ) : (
         <div className="player-idle">

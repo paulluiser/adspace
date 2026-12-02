@@ -1,4 +1,5 @@
 import type { State } from './types';
+import { layoutPlaylistIds } from './layouts';
 
 /**
  * Offline media for the player. Every image and video a screen might need is
@@ -9,7 +10,7 @@ import type { State } from './types';
 export const MEDIA_CACHE = 'adspace-media-v1';
 const supported = () => typeof caches !== 'undefined';
 
-/** Media files this screen could play: everything in its group's default and scheduled playlists. */
+/** Media files this screen could play: its override, its group's default and scheduled content, and every zone of any layout among them. */
 export function neededUrls(state: State, screenId: string): string[] {
   const screen = state.screens.find((s) => s.id === screenId);
   if (!screen) return [];
@@ -18,6 +19,8 @@ export function neededUrls(state: State, screenId: string): string[] {
   if (screen.playlistOverride) playlistIds.add(screen.playlistOverride);
   if (group?.defaultPlaylistId) playlistIds.add(group.defaultPlaylistId);
   for (const s of state.schedules) if (s.groupId === screen.groupId) playlistIds.add(s.playlistId);
+  // Layouts: add the playlists of every zone.
+  for (const l of state.layouts ?? []) if (playlistIds.has(l.id)) layoutPlaylistIds(l).forEach((id) => playlistIds.add(id));
   const byId = new Map(state.media.map((m) => [m.id, m]));
   const urls = new Set<string>();
   for (const p of state.playlists) {

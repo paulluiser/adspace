@@ -2,7 +2,7 @@ import { useStore } from '../lib/store';
 import { lastSeen, screenWarning, statusOf, useHeartbeats } from '../lib/live';
 import { resolveForScreen } from '../lib/schedule';
 import { Stage } from '../components/Stage';
-import { Slide } from '../components/Slide';
+import { ScreenLive } from '../components/ScreenLive';
 import { Button, StatusPill } from '../ui/adspace';
 import { IconExternal } from '../ui/icons';
 import { openPlayer } from './Screens';
@@ -16,7 +16,6 @@ export function Overview() {
     return { screen: s, hb, status: statusOf(hb, now), warning: screenWarning(hb, now), resolution: resolveForScreen(state, s) };
   });
   const online = rows.filter((r) => r.status === 'online').length;
-  const mediaById = new Map(state.media.map((m) => [m.id, m]));
 
   const alerts = [
     ...rows.filter((r) => r.warning).map((r) => ({ tone: 'warning' as const, text: `${r.screen.name}: ${r.warning!.toLowerCase()}`, meta: r.warning!.startsWith('Open on') ? 'Close the extra player tabs so only one device shows this screen' : 'It may not be visible on the display' })),
@@ -24,7 +23,7 @@ export function Overview() {
     ...rows.filter((r) => r.status === 'offline').map((r) => ({ tone: 'offline' as const, text: `${r.screen.name}: player closed`, meta: lastSeen(r.hb, now) })),
     ...state.groups
       .filter((g) => state.screens.some((s) => s.groupId === g.id))
-      .filter((g) => !rows.find((r) => r.screen.groupId === g.id)?.resolution.playlist)
+      .filter((g) => { const r = rows.find((x) => x.screen.groupId === g.id)?.resolution; return !r?.playlist && !r?.layout; })
       .map((g) => ({ tone: 'warning' as const, text: `Nothing is scheduled for ${g.name}`, meta: 'Set a default playlist in Schedules' })),
   ];
 
@@ -73,19 +72,18 @@ export function Overview() {
           <h2 className="section-title">Live screens</h2>
           <div className="screen-grid stagger">
             {rows.map(({ screen, hb, status, warning, resolution }) => {
-              const live = (status === 'online' || status === 'stale') && hb?.mediaId ? mediaById.get(hb.mediaId) : undefined;
               return (
                 <a key={screen.id} className="screen-card" href={`#/screens/${screen.id}`} aria-label={`${screen.name}, ${status === 'online' ? 'online' : status === 'stale' ? 'not reporting' : status === 'idle' ? 'not connected' : 'offline'}`}>
                   <div className="frame">
                   <Stage orientation={screen.orientation} className={status !== 'online' ? 'stage-dim' : ''}>
-                    {live ? <Slide key={live.id} media={live} /> : <div className="stage-empty">{status === 'idle' ? 'Not connected' : 'Offline'}</div>}
+                    <ScreenLive state={state} res={resolution} hb={hb} show={status === 'online' || status === 'stale'} empty={status === 'idle' ? 'Not connected' : 'Offline'} />
                   </Stage>
                   </div>
                   <div className="screen-card-meta">
                     <div className="min0">
                       <div className="screen-card-name">{screen.name}</div>
                       <div className="screen-card-sub">
-                        {status === 'online' ? `${resolution.playlist?.name ?? 'Nothing scheduled'}${resolution.source === 'override' ? ' · override' : ''}` : `${lastSeen(hb, now)}`}
+                        {status === 'online' ? `${resolution.name ?? 'Nothing scheduled'}${resolution.layout ? ' · layout' : ''}${resolution.source === 'override' ? ' · override' : ''}` : `${lastSeen(hb, now)}`}
                       </div>
                     </div>
                     {warning ? <StatusPill status="warning">{warning}</StatusPill> : <StatusPill status={status} />}

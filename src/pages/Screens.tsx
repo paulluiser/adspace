@@ -6,10 +6,12 @@ import { resolveForScreen } from '../lib/schedule';
 import { createScreen, deleteScreen, updateScreen } from '../lib/actions';
 import type { Screen } from '../lib/types';
 import { Stage } from '../components/Stage';
-import { Slide } from '../components/Slide';
+import { ScreenLive } from '../components/ScreenLive';
 import { Button, EmptyState, GroupedList, ListRow, SegmentedControl, Select, Sheet, StatusPill, TextField } from '../ui/adspace';
 import { IconExternal, IconPlus } from '../ui/icons';
 import { toast } from '../ui/toast';
+import { ContentOptions } from '../components/ContentOptions';
+import { contentById } from '../lib/layouts';
 import { go } from '../App';
 
 const SOURCE_LABEL = { override: 'Override', schedule: 'Time slot', default: 'Default', none: 'Nothing' } as const;
@@ -43,7 +45,6 @@ export function ScreensPage({ selectedId }: { selectedId?: string }) {
   const readHb = useHeartbeats();
   const [adding, setAdding] = useState(false);
   const now = Date.now();
-  const mediaById = new Map(state.media.map((m) => [m.id, m]));
   const screen = state.screens.find((s) => s.id === selectedId);
   const online = state.screens.filter((s) => statusOf(readHb(s.id), now) === 'online').length;
 
@@ -79,18 +80,17 @@ export function ScreensPage({ selectedId }: { selectedId?: string }) {
                   const hb = readHb(s.id);
                   const status = statusOf(hb, now);
                   const res = resolveForScreen(state, s);
-                  const live = (status === 'online' || status === 'stale') && hb?.mediaId ? mediaById.get(hb.mediaId) : undefined;
                   return (
                     <ListRow
                       key={s.id}
                       href={`#/screens/${s.id}`}
                       leading={
                         <div className="row-thumb">
-                          <Stage orientation={s.orientation}>{live ? <Slide key={live.id} media={live} /> : null}</Stage>
+                          <Stage orientation={s.orientation}><ScreenLive state={state} res={res} hb={hb} show={status === 'online' || status === 'stale'} /></Stage>
                         </div>
                       }
                       title={s.name}
-                      subtitle={[status === 'online' ? `Playing ${res.playlist?.name ?? 'nothing'}${res.source === 'override' ? ' (override)' : ''}` : lastSeen(hb, now), s.location].filter(Boolean).join(' · ')}
+                      subtitle={[status === 'online' ? `Playing ${res.name ?? 'nothing'}${res.source === 'override' ? ' (override)' : ''}` : lastSeen(hb, now), s.location].filter(Boolean).join(' · ')}
                       accessory={screenWarning(hb, now) ? <StatusPill status="warning">{screenWarning(hb, now)}</StatusPill> : <StatusPill status={status} />}
                     />
                   );
@@ -114,7 +114,6 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
   const status = statusOf(hb);
   const res = resolveForScreen(state, screen);
   const groupName = state.groups.find((g) => g.id === screen.groupId)?.name ?? 'group';
-  const live = (status === 'online' || status === 'stale') && hb?.mediaId ? state.media.find((m) => m.id === hb.mediaId) : undefined;
   const [confirm, setConfirm] = useState(false);
 
   return (
@@ -124,14 +123,14 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
           <div className="screen-detail-preview">
             <div className="frame">
               <Stage orientation={screen.orientation} className={status !== 'online' ? 'stage-dim' : ''}>
-                {live ? <Slide key={live.id} media={live} /> : <div className="stage-empty">{status === 'idle' ? 'Not connected' : 'Offline'}</div>}
+                <ScreenLive state={state} res={res} hb={hb} show={status === 'online' || status === 'stale'} empty={status === 'idle' ? 'Not connected' : 'Offline'} />
               </Stage>
             </div>
             <div className="row-gap wrap">
               <StatusPill status={status} />
               <span className="muted small">
                 {status === 'online'
-                  ? `${SOURCE_LABEL[res.source]}: ${res.playlist?.name ?? 'no playlist'} · ${hb?.width}×${hb?.height}`
+                  ? `${SOURCE_LABEL[res.source]}: ${res.name ?? 'nothing'}${res.layout ? ' (layout)' : ''} · ${hb?.width}×${hb?.height}`
                   : lastSeen(hb)}
               </span>
             </div>
@@ -198,24 +197,17 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
               ))}
             </Select>
             <Select
-              label="Playlist"
+              label="Plays"
               value={screen.playlistOverride ?? ''}
               onChange={(e) => {
                 const id = e.target.value || null;
                 updateScreen(screen.id, { playlistOverride: id });
-                const name = state.playlists.find((p) => p.id === id)?.name;
+                const name = contentById(state, id)?.name;
                 toast(id ? `${screen.name} now always plays ${name}` : `${screen.name} follows the ${groupName} schedule again`);
               }}
             >
               <option value="">Follow the {groupName} schedule</option>
-              <optgroup label="Always play">
-                {state.playlists.map((p) => (
-                  <option key={p.id} value={p.id} disabled={!p.items.length}>
-                    {p.name}
-                    {p.items.length ? '' : ' (empty)'}
-                  </option>
-                ))}
-              </optgroup>
+              <ContentOptions state={state} prefix="Always play: " />
             </Select>
             {screen.playlistOverride && (
               <p className="ds-field-hint override-hint">This screen ignores its group’s schedule and time slots until you choose “Follow the {groupName} schedule”.</p>

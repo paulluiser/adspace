@@ -1,4 +1,5 @@
-import type { PlaySource, Playlist, Schedule, Screen, State } from './types';
+import type { Layout, PlaySource, Playlist, Schedule, Screen, State } from './types';
+import { contentById } from './layouts';
 
 export const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -20,38 +21,48 @@ export function isActive(s: Schedule, now: Date) {
 }
 
 export interface Resolution {
+  /** Set when a plain playlist plays full screen. */
   playlist: Playlist | null;
+  /** Set when a multi-zone layout plays. */
+  layout?: Layout | null;
+  /** Display name of whatever plays (playlist or layout). */
+  name?: string;
   source: PlaySource;
   schedule?: Schedule;
 }
 
+function play(state: State, id: string | null | undefined, source: PlaySource, schedule?: Schedule): Resolution | null {
+  const c = contentById(state, id);
+  if (!c || !c.playable) return null;
+  return c.type === 'playlist'
+    ? { playlist: c.playlist, name: c.name, source, schedule }
+    : { playlist: null, layout: c.layout, name: c.name, source, schedule };
+}
+
 /**
  * What a group's screens should play right now: the highest-priority active
- * schedule wins; otherwise the group's default playlist; otherwise nothing.
- * The server would compile this into a per-device manifest; here the player runs it.
+ * schedule wins; otherwise the group's default; otherwise nothing. Each of these
+ * can be a playlist or a multi-zone layout.
  */
 export function resolveForGroup(state: State, groupId: string, now = new Date()): Resolution {
   const active = state.schedules
     .filter((s) => s.groupId === groupId && isActive(s, now))
     .sort((a, b) => b.priority - a.priority);
   for (const s of active) {
-    const playlist = state.playlists.find((p) => p.id === s.playlistId);
-    if (playlist && playlist.items.length) return { playlist, source: 'schedule', schedule: s };
+    const r = play(state, s.playlistId, 'schedule', s);
+    if (r) return r;
   }
   const group = state.groups.find((g) => g.id === groupId);
-  const fallback = state.playlists.find((p) => p.id === group?.defaultPlaylistId);
-  if (fallback && fallback.items.length) return { playlist: fallback, source: 'default' };
-  return { playlist: null, source: 'none' };
+  return play(state, group?.defaultPlaylistId, 'default') ?? { playlist: null, source: 'none' };
 }
 
-/** A screen's own playlist override wins; otherwise it follows its group. */
+/** A screen's own override wins; otherwise it follows its group. */
 export function resolveForScreen(state: State, screen: Screen, now = new Date()): Resolution {
-  if (screen.playlistOverride) {
-    const playlist = state.playlists.find((p) => p.id === screen.playlistOverride);
-    if (playlist && playlist.items.length) return { playlist, source: 'override' };
-  }
-  return resolveForGroup(state, screen.groupId, now);
+  return play(state, screen.playlistOverride, 'override') ?? resolveForGroup(state, screen.groupId, now);
 }
+
+/** True when something plays (a playlist or a layout). */
+export const hasContent = (r: Resolution) => !!(r.playlist || r.layout);
 
 export const playlistSeconds = (p: Playlist) => p.items.reduce((t, i) => t + i.duration, 0);
 

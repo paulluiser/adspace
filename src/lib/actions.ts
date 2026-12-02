@@ -1,16 +1,42 @@
 import { update, uid } from './store';
 import { uploadMedia, type Progress } from './upload';
-import type { Group, Media, Playlist, Schedule, Screen, TextContent } from './types';
+import type { Group, Layout, Media, Playlist, Schedule, Screen, TextContent, Zone } from './types';
+import { layoutFromPreset, type Preset } from './layouts';
 
 // Media ---------------------------------------------------------------------
 export async function uploadFile(file: File, onProgress?: (p: Progress) => void, signal?: AbortSignal) {
   const kind: Media['kind'] = file.type.startsWith('video/') ? 'video' : 'image';
   let duration = 10;
   if (kind === 'video') duration = await videoSeconds(file).catch(() => 15);
+  const dims = await mediaSize(file, kind).catch(() => null);
   const url = await uploadMedia(file, onProgress, signal);
-  const media: Media = { id: uid('m'), kind, url, name: file.name.replace(/\.[^.]+$/, ''), duration, createdAt: Date.now(), size: file.size };
+  const media: Media = { id: uid('m'), kind, url, name: file.name.replace(/\.[^.]+$/, ''), duration, createdAt: Date.now(), size: file.size, ...dims };
   update((s) => ({ ...s, media: [media, ...s.media] }));
   return media;
+}
+
+/** Pixel size of an image or video, for zone-shape warnings in layouts. */
+function mediaSize(file: File, kind: Media['kind']) {
+  return new Promise<{ width: number; height: number }>((resolve, reject) => {
+    const src = URL.createObjectURL(file);
+    const done = (width: number, height: number) => {
+      URL.revokeObjectURL(src);
+      if (width && height) resolve({ width, height });
+      else reject(new Error('no size'));
+    };
+    if (kind === 'video') {
+      const v = document.createElement('video');
+      v.preload = 'metadata';
+      v.onloadedmetadata = () => done(v.videoWidth, v.videoHeight);
+      v.onerror = reject;
+      v.src = src;
+    } else {
+      const img = new Image();
+      img.onload = () => done(img.naturalWidth, img.naturalHeight);
+      img.onerror = reject;
+      img.src = src;
+    }
+  });
 }
 
 function videoSeconds(file: File) {
@@ -86,6 +112,7 @@ export function deletePlaylist(id: string) {
     schedules: s.schedules.filter((x) => x.playlistId !== id),
     groups: s.groups.map((g) => (g.defaultPlaylistId === id ? { ...g, defaultPlaylistId: null } : g)),
     screens: s.screens.map((x) => (x.playlistOverride === id ? { ...x, playlistOverride: null } : x)),
+    layouts: (s.layouts ?? []).map((l) => ({ ...l, zones: l.zones.map((z) => (z.playlistId === id ? { ...z, playlistId: null } : z)) })),
   }));
 }
 
@@ -130,4 +157,46 @@ export function updateScreen(id: string, patch: Partial<Screen>) {
 
 export function deleteScreen(id: string) {
   update((s) => ({ ...s, screens: s.screens.filter((x) => x.id !== id) }));
+}
+
+// Layouts -------------------------------------------------------------------
+export function createLayout(preset: Preset, name?: string) {
+  const layout = layoutFromPreset(preset, uid('l'), name);
+  update((s) => ({ ...s, layouts: [...(s.layouts ?? []), layout] }));
+  return layout;
+}
+
+export function updateLayout(id: string, patch: Partial<Layout>) {
+  update((s) => ({ ...s, layouts: (s.layouts ?? []).map((l) => (l.id === id ? { ...l, ...patch, updatedAt: Date.now() } : l)) }));
+}
+
+export function updateZone(layoutId: string, zoneId: string, patch: Partial<Zone>) {
+  update((s) => ({
+    ...s,
+    layouts: (s.layouts ?? []).map((l) =>
+      l.id === layoutId ? { ...l, updatedAt: Date.now(), zones: l.zones.map((z) => (z.id === zoneId ? { ...z, ...patch } : z)) } : l,
+    ),
+  }));
+}
+
+export function duplicateLayout(id: string) {
+  let copy: Layout | undefined;
+  update((s) => {
+    const src = (s.layouts ?? []).find((l) => l.id === id);
+    if (!src) return s;
+    copy = { ...structuredClone(src), id: uid('l'), name: `${src.name} copy`, updatedAt: Date.now() };
+    return { ...s, layouts: [...(s.layouts ?? []), copy] };
+  });
+  return copy;
+}
+
+/** Deleting a layout also removes the schedules, defaults and overrides that pointed at it. */
+export function deleteLayout(id: string) {
+  update((s) => ({
+    ...s,
+    layouts: (s.layouts ?? []).filter((l) => l.id !== id),
+    schedules: s.schedules.filter((x) => x.playlistId !== id),
+    groups: s.groups.map((g) => (g.defaultPlaylistId === id ? { ...g, defaultPlaylistId: null } : g)),
+    screens: s.screens.map((x) => (x.playlistOverride === id ? { ...x, playlistOverride: null } : x)),
+  }));
 }

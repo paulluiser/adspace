@@ -5,6 +5,8 @@ import { DAY_LETTERS, DAY_NAMES, formatDays, resolveForGroup, toMinutes } from '
 import type { Group, Schedule, State } from '../lib/types';
 import { Button, Select, StatusPill } from '../ui/adspace';
 import { IconPlus, IconTrash } from '../ui/icons';
+import { ContentOptions } from '../components/ContentOptions';
+import { contentById } from '../lib/layouts';
 import { toast } from '../ui/toast';
 import { update } from '../lib/store';
 
@@ -22,7 +24,7 @@ export function SchedulesPage() {
         <div>
           <h1>Schedules</h1>
           <p className="page-sub">
-            Each group plays its default playlist unless a time slot is active. When slots overlap, the higher priority wins.
+            Each group plays its default playlist or layout unless a time slot is active. When slots overlap, the higher priority wins.
           </p>
         </div>
         <Button variant="filled" icon={<IconPlus />} onClick={() => {
@@ -56,9 +58,9 @@ function GroupCard({ group, state, now }: { group: Group; state: State; now: Dat
         </div>
         <div className="now-playing">
           <span className="muted small">Now playing</span>
-          {res.playlist ? (
+          {res.name ? (
             <span className="np-name">
-              {res.playlist.name} <span className="muted">· {res.source === 'schedule' ? 'time slot' : 'default'}</span>
+              {res.name} <span className="muted">· {res.layout ? 'layout, ' : ''}{res.source === 'schedule' ? 'time slot' : 'default'}</span>
             </span>
           ) : (
             <StatusPill status="warning">Nothing scheduled</StatusPill>
@@ -71,11 +73,9 @@ function GroupCard({ group, state, now }: { group: Group; state: State; now: Dat
       <div className="slots">
         <div className="slot slot-default">
           <span className="slot-label">Default</span>
-          <Select aria-label="Default playlist" value={group.defaultPlaylistId ?? ''} onChange={(e) => updateGroup(group.id, { defaultPlaylistId: e.target.value || null })}>
+          <Select aria-label="Default playlist or layout" value={group.defaultPlaylistId ?? ''} onChange={(e) => updateGroup(group.id, { defaultPlaylistId: e.target.value || null })}>
             <option value="">Nothing</option>
-            {state.playlists.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
-            ))}
+            <ContentOptions state={state} />
           </Select>
           <span className="muted small slot-note">Plays whenever no time slot is active</span>
         </div>
@@ -110,10 +110,8 @@ function SlotRow({ s, state }: { s: Schedule; state: State }) {
   };
   return (
     <div className="slot">
-      <Select className="slot-pl" aria-label="Playlist" value={s.playlistId} onChange={(e) => updateSchedule(s.id, { playlistId: e.target.value })}>
-        {state.playlists.map((p) => (
-          <option key={p.id} value={p.id}>{p.name}</option>
-        ))}
+      <Select className="slot-pl" aria-label="Playlist or layout" value={s.playlistId} onChange={(e) => updateSchedule(s.id, { playlistId: e.target.value })}>
+        <ContentOptions state={state} />
       </Select>
       <div className="slot-when">
       <div className="days" role="group" aria-label={`Days: ${formatDays(s.days)}`}>
@@ -154,7 +152,7 @@ function Timeline({ schedules, state, now }: { schedules: Schedule[]; state: Sta
   for (const s of schedules) {
     const a = toMinutes(s.start);
     const b = toMinutes(s.end);
-    const name = state.playlists.find((p) => p.id === s.playlistId)?.name ?? '';
+    const name = contentById(state, s.playlistId)?.name ?? '';
     if (a <= b) {
       if (s.days.includes(day)) blocks.push({ key: s.id, left: a, width: b - a, name, priority: s.priority });
     } else {

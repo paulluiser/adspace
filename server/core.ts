@@ -1,6 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { kv, kvMode } from './kv.js';
-import { seedState } from '../src/lib/seed.js';
+import { seedState, upgradeState } from '../src/lib/seed.js';
 import type { State } from '../src/lib/types.js';
 
 /**
@@ -46,7 +46,7 @@ export function screenFromToken(token: unknown): string | null {
 // State ----------------------------------------------------------------------
 export async function readState(): Promise<{ state: State; version: number }> {
   const [raw, ver] = await Promise.all([kv.get('state'), kv.get('ver')]);
-  if (raw && ver) return { state: JSON.parse(raw), version: Number(ver) };
+  if (raw && ver) return { state: upgradeState(JSON.parse(raw)), version: Number(ver) };
   return writeState(seedState());
 }
 

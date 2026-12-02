@@ -1,6 +1,6 @@
 # Phase C — Video walls and multi-zone layouts
 
-Status: **planned, not started** (2 December 2026).
+Status: **Part 1 (layouts) v1 implemented** (2 December 2026). Part 2 (video walls) and adaptive zones are not started.
 
 Two related gaps:
 
@@ -40,6 +40,15 @@ Three levels, from simplest to smartest:
 - **Total: about 5–7 days**
 
 ---
+
+### What v1 shipped
+- Decisions: presets plus sliders for column widths, row heights and spacing (no free drag editor yet); fit modes and shape warnings (no adaptive zones yet).
+- 7 landscape and 2 portrait presets; zone types: playlist, clock, ticker.
+- A Layouts page (`#/layouts`) with a live, clickable preview; per-zone name, type, playlist, Fill/Fit and ticker text; a shape readout (wide, tall or square, with ratio); warnings when most of a zone's media is a different shape; duplicate and delete.
+- Layouts can be assigned anywhere a playlist can (group default, time slot, screen override); the `playlistId` fields hold a playlist or layout id.
+- The player renders layouts with independent zone timers; heartbeats report each zone's current item; admin thumbnails render the whole layout.
+- Offline prep downloads every zone's media. Upload now records image and video sizes for the shape warnings.
+- Older workspaces get two sample layouts ("Lobby split", "Bento showcase") once, through `upgradeState`.
 
 ## Part 2: Video walls (several screens as one)
 
