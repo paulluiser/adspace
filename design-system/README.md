@@ -1,6 +1,6 @@
-# AdSpace — design system
+# InfoDotNet — design system
 
-AdSpace is a web platform for running digital signage: upload media, build playlists, schedule them onto screens, and watch every screen from one place. The interface is quiet, precise and content-first, in the spirit of Apple's platforms. The brand itself is louder: a Cobalt screen with a Sunbeam corner, built to be recognized from across a room.
+InfoDotNet is a web platform for running digital signage: upload media, build playlists, schedule them onto screens, and watch every screen from one place. The interface is quiet, precise and content-first, in the spirit of Apple's platforms. The brand itself is louder: a Cobalt screen with a Sunbeam corner, built to be recognized from across a room.
 
 ## Logo
 
@@ -68,4 +68,4 @@ Line icons at a 1.6px stroke with round caps and joins on a 24px grid, in `curre
 
 ## Components
 
-`Button` (filled, tinted, gray, plain, destructive), `SegmentedControl`, `Switch`, `StatusPill`, `GroupedList` with `ListRow`, and `TextField`. They live in `components/bundle.js` as `window.AdSpace` and expect React 18 on the page. Their classes (`ads-*`) are in `components/bundle.css` and read the tokens as CSS variables.
+`Button` (filled, tinted, gray, plain, destructive), `SegmentedControl`, `Switch`, `StatusPill`, `GroupedList` with `ListRow`, and `TextField`. They live in `components/bundle.js` as `window.InfoDotNet` and expect React 18 on the page. Their classes (`ads-*`) are in `components/bundle.css` and read the tokens as CSS variables.

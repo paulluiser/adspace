@@ -1,4 +1,4 @@
-// AdSpace service worker: lets the player start and keep playing with no network.
+// InfoDotNet service worker: lets the player start and keep playing with no network.
 //
 // - App files (HTML, JS, CSS, icons, fonts): network first, falling back to the
 //   last copy saved, so updates arrive when online and the app still opens offline.

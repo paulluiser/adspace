@@ -60,7 +60,7 @@ export function PlayerPage({ param }: { param?: string }) {
   const token = param === 'new' ? null : param ?? readDevice();
 
   useEffect(() => {
-    document.title = 'AdSpace Player';
+    document.title = 'InfoDotNet Player';
   }, []);
 
   if (!token) return <Pairing />;
@@ -103,7 +103,7 @@ function Pairing() {
         }, 2000);
       } catch {
         if (!alive) return;
-        setProblem('Can’t reach AdSpace. Retrying…');
+        setProblem('Can’t reach InfoDotNet. Retrying…');
         renew = window.setTimeout(start, 5000);
       }
     };
@@ -119,7 +119,7 @@ function Pairing() {
     <div className="player player-pair">
       <div className="pair-card">
         <Logo size={44} />
-        <p className="pair-lead">To connect this screen, open AdSpace and choose Add screen. Then enter this code.</p>
+        <p className="pair-lead">To connect this screen, open InfoDotNet and choose Add screen. Then enter this code.</p>
         {code ? (
           <div className="pair-code" key={code} aria-label={`Pairing code ${code.split('').join(' ')}`}>
             {code.split('').map((c, i) => (
@@ -306,7 +306,7 @@ function Playback({ token }: { token: string }) {
       <div className="player player-pair">
         <div className="pair-card">
           <Logo size={44} />
-          <p className="pair-foot">{online ? 'Connecting…' : 'Can’t reach AdSpace. Retrying…'}</p>
+          <p className="pair-foot">{online ? 'Connecting…' : 'Can’t reach InfoDotNet. Retrying…'}</p>
         </div>
       </div>
     );
@@ -362,7 +362,7 @@ function PlaybackStage(p: {
   }, []);
 
   useEffect(() => {
-    if (screen) document.title = `${screen.name} · AdSpace Player`;
+    if (screen) document.title = `${screen.name} · InfoDotNet Player`;
   }, [screen?.name]);
 
   if (!screen) return <div className="player stage-full" />;

@@ -97,7 +97,7 @@ function Admin({ section, param }: { section: string; param?: string }) {
   }, [phase]);
 
   useEffect(() => {
-    document.title = `${TITLES[section] ?? 'AdSpace'} · AdSpace`;
+    document.title = `${TITLES[section] ?? 'InfoDotNet'} · InfoDotNet`;
     window.scrollTo({ top: 0 });
   }, [section]);
 
@@ -108,7 +108,7 @@ function Admin({ section, param }: { section: string; param?: string }) {
       <div className="gate">
         <div className="gate-card">
           <Logo size={36} />
-          <h1>Can’t reach the AdSpace server</h1>
+          <h1>Can’t reach the InfoDotNet server</h1>
           <p className="muted">Check your connection, then try again.</p>
           <Button variant="filled" onClick={() => { setPhase('loading'); connect(); }}>Try again</Button>
         </div>
@@ -138,7 +138,7 @@ function Login({ onDone }: { onDone: () => void }) {
     <div className="gate">
       <form className="gate-card" onSubmit={submit}>
         <Logo size={36} />
-        <h1>Sign in to AdSpace</h1>
+        <h1>Sign in to InfoDotNet</h1>
         <p className="muted">Enter the admin password for this workspace.</p>
         <TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setError(''); }} autoFocus aria-invalid={!!error} />
         {error && <p className="error" role="alert">{error}</p>}
@@ -167,7 +167,7 @@ function Shell({ section, param, config }: { section: string; param?: string; co
     <div className="shell">
       <a className="skip-link" href="#main">Skip to content</a>
       <aside className="sidebar">
-        <a className="brand" href="#/" aria-label="AdSpace overview">
+        <a className="brand" href="#/" aria-label="InfoDotNet overview">
           <Logo size={30} />
         </a>
         <nav className="nav" aria-label="Sections">

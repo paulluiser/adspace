@@ -47,7 +47,7 @@ export declare function TextField(props: TextFieldProps): React.ReactElement;
 
 declare global {
   interface Window {
-    AdSpace: {
+    InfoDotNet: {
       Button: typeof Button; SegmentedControl: typeof SegmentedControl; Switch: typeof Switch; StatusPill: typeof StatusPill;
       GroupedList: typeof GroupedList; ListRow: typeof ListRow; TextField: typeof TextField;
     };

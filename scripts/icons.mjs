@@ -1,4 +1,4 @@
-// Generates the AdSpace logo SVGs, favicons and PWA icons into public/.
+// Generates the InfoDotNet logo SVGs, favicons and PWA icons into public/.
 // Run: npm run icons
 import { Resvg } from '@resvg/resvg-js';
 import { writeFileSync } from 'node:fs';
@@ -42,8 +42,8 @@ out(
   'manifest.webmanifest',
   JSON.stringify(
     {
-      name: 'AdSpace',
-      short_name: 'AdSpace',
+      name: 'InfoDotNet',
+      short_name: 'InfoDotNet',
       description: 'Run every screen from one place.',
       start_url: '/',
       display: 'standalone',

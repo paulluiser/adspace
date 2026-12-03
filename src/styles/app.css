@@ -2,7 +2,7 @@
    container and sets these. Until it runs they fall back to the viewport. */
 :root { --cqw: 1vw; --cqh: 1vh; --cqmin: 1vmin; }
 
-/* AdSpace app layout. Layout: translucent sidebar + content column of grouped cards. Every UI color comes from tokens.css. */
+/* InfoDotNet app layout. Layout: translucent sidebar + content column of grouped cards. Every UI color comes from tokens.css. */
 :root {
   /* Motion tokens: enter decelerates, exit accelerates and is ~60% as long. */
   --ease-out: cubic-bezier(.2, .8, .2, 1);

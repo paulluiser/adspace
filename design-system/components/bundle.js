@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AdSpace","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"StatusPill"},{"name":"GroupedList"},{"name":"ListRow"},{"name":"TextField"}]} */
+/* @ds-bundle: {"format":4,"namespace":"InfoDotNet","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"StatusPill"},{"name":"GroupedList"},{"name":"ListRow"},{"name":"TextField"}]} */
 (function () {
   var React = window.React;
   var h = React.createElement;
@@ -62,7 +62,7 @@
       h(p.multiline ? 'textarea' : 'input', Object.assign({ id: ref.current, className: 'ds-input' }, rest)));
   }
 
-  window.AdSpace = Object.assign(window.AdSpace || {}, {
+  window.InfoDotNet = Object.assign(window.InfoDotNet || {}, {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, StatusPill: StatusPill,
     GroupedList: GroupedList, ListRow: ListRow, TextField: TextField
   });

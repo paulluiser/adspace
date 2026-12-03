@@ -1,4 +1,4 @@
-# AdSpace
+# InfoDotNet
 
 A web platform for running digital signage: upload media, build playlists, schedule them onto screens, and control every screen live from one admin page. This repository is the **cloud demo**, built to deploy on Vercel.
 
@@ -43,12 +43,12 @@ api/            Vercel Functions (one file per endpoint)
 server/         shared server logic and the Redis/memory key-value layer
 src/
   lib/          store (sync with the API), schedule rules, live channel, uploads, sample data
-  ui/           AdSpace components, logo, toasts, icons
+  ui/           InfoDotNet components, logo, toasts, icons
   components/   slide renderer, playlist player, stage frame
   pages/        Overview, Screens, Media, Playlists, Schedules, Player
   styles/       tokens.css (generated from design-system/tokens.json), adspace.css, app.css
 public/         icons, manifest, sample ads (public/samples)
-design-system/  the AdSpace design system: tokens, brand book, components
+design-system/  the InfoDotNet design system: tokens, brand book, components
 scripts/        icons.mjs: regenerates favicons and app icons (`npm run icons`)
 ```
 

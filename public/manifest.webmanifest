@@ -1,6 +1,6 @@
 {
-  "name": "AdSpace",
-  "short_name": "AdSpace",
+  "name": "InfoDotNet",
+  "short_name": "InfoDotNet",
   "description": "Run every screen from one place.",
   "start_url": "/",
   "display": "standalone",

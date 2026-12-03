@@ -2,7 +2,7 @@
 
 Status: **implemented** (2 December 2026).
 
-Goal: AdSpace's player runs on any TV or device that can open a web browser, from roughly 2016–2018 on.
+Goal: InfoDotNet's player runs on any TV or device that can open a web browser, from roughly 2016–2018 on.
 
 ## Supported browsers
 - Modern bundle: Chrome/Chromium 64+, Safari 12+, Firefox 67+, Edge 79+. Code is transpiled to that level (no optional chaining and similar), with polyfills only for features the code uses.
@@ -16,7 +16,7 @@ Goal: AdSpace's player runs on any TV or device that can open a web browser, fro
 - **Images:** sample ads have JPEG twins; browsers without WebP get the JPEG automatically (`mediaSrc` in `src/lib/caps.ts`).
 - **Video:** uploading a non-MP4 video shows a hint that MP4 (H.264) plays everywhere.
 - **Lite mode:** weak or old devices (2 or fewer CPU cores, 1 GB or less memory, Chromium below 80, or TV browsers) skip blurred backdrops and zooming crossfades.
-- **Device check page:** `/#/check` reports whether the device can run AdSpace, reach the server, remember pairing, play offline, play MP4, show WebP and go full screen, plus browser, platform and screen size, with a plain verdict.
+- **Device check page:** `/#/check` reports whether the device can run InfoDotNet, reach the server, remember pairing, play offline, play MP4, show WebP and go full screen, plus browser, platform and screen size, with a plain verdict.
 - **Device report:** each player sends its capabilities; the screen's sheet in the admin page shows, for example, "Device: Chromium 85 · Samsung Tizen 6.5 · 1920×1080 · lite mode", and says when offline playback isn't supported.
 
 ## Not covered

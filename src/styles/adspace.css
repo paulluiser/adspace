@@ -1,4 +1,4 @@
-/* AdSpace components. Reads tokens as CSS variables. */
+/* InfoDotNet components. Reads tokens as CSS variables. */
 .ds-btn { appearance: none; font: inherit; font-weight: 500; font-size: 14px; line-height: 20px; letter-spacing: -0.01em; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 0; cursor: pointer; white-space: nowrap; text-decoration: none; transition: background-color .2s ease, transform .1s ease, opacity .2s ease; }
 .ds-btn:active { transform: scale(.97); }
 .ds-btn:disabled { opacity: .4; cursor: default; transform: none; }

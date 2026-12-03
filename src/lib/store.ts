@@ -192,7 +192,7 @@ export async function playerSync(token: string, instance: string, hb: Omit<Heart
   if (res.unpaired) return { unpaired: true, commands: [] as PlayerCommand[], outdated: false };
   if (res.state) pending = { state: upgradeState(res.state), version: res.version ?? 0, attempts: 0 };
   void applyPending();
-  // A newer version of AdSpace is deployed: this player reloads to pick it up.
+  // A newer version of InfoDotNet is deployed: this player reloads to pick it up.
   const outdated = !!(res.build && __BUILD__ && res.build !== __BUILD__);
   return { unpaired: false, commands: res.commands ?? [], outdated };
 }

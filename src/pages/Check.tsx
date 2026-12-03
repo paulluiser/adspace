@@ -4,36 +4,36 @@ import { Logo } from '../ui/Logo';
 
 /**
  * #/check: open this on any TV or device before installing to see whether it
- * can run AdSpace and which features work. No sign-in needed.
+ * can run InfoDotNet and which features work. No sign-in needed.
  */
 export function CheckPage() {
   const caps = detectCaps();
   const [server, setServer] = useState<'checking' | 'ok' | 'fail'>('checking');
   useEffect(() => {
-    document.title = 'Device check · AdSpace';
+    document.title = 'Device check · InfoDotNet';
     fetch('/api/config', { cache: 'no-store' })
       .then((r) => setServer(r.ok ? 'ok' : 'fail'))
       .catch(() => setServer('fail'));
   }, []);
 
   const rows: { label: string; ok: boolean | null; good: string; bad: string; required?: boolean }[] = [
-    { label: 'Runs AdSpace', ok: true, good: caps.modern ? 'Modern browser' : 'Older browser: uses the compatibility version', bad: '', required: true },
-    { label: 'Reaches the AdSpace server', ok: server === 'checking' ? null : server === 'ok', good: 'Connected', bad: 'Can’t connect. Check the network or firewall.', required: true },
+    { label: 'Runs InfoDotNet', ok: true, good: caps.modern ? 'Modern browser' : 'Older browser: uses the compatibility version', bad: '', required: true },
+    { label: 'Reaches the InfoDotNet server', ok: server === 'checking' ? null : server === 'ok', good: 'Connected', bad: 'Can’t connect. Check the network or firewall.', required: true },
     { label: 'Remembers pairing after a restart', ok: caps.storage, good: 'Yes', bad: 'No: storage is blocked (private mode?). Use the screen’s player link as the start page.', required: true },
     { label: 'Plays without internet', ok: caps.offline, good: 'Yes: ads are saved on the device', bad: 'No: plays only while online' },
     { label: 'Plays MP4 video (H.264)', ok: caps.video, good: 'Yes', bad: 'No: use image slides on this device' },
-    { label: 'Shows WebP images', ok: caps.webp, good: 'Yes', bad: 'No: AdSpace uses JPEG copies of the samples; upload JPEG or PNG' },
-    { label: 'Full screen from AdSpace', ok: caps.fullscreen, good: 'Yes (may need one tap)', bad: 'No: use the TV’s own full-screen or kiosk setting' },
+    { label: 'Shows WebP images', ok: caps.webp, good: 'Yes', bad: 'No: InfoDotNet uses JPEG copies of the samples; upload JPEG or PNG' },
+    { label: 'Full screen from InfoDotNet', ok: caps.fullscreen, good: 'Yes (may need one tap)', bad: 'No: use the TV’s own full-screen or kiosk setting' },
   ];
   const blocking = rows.filter((r) => r.required && r.ok === false);
   const verdict =
     server === 'checking'
       ? 'Checking…'
       : blocking.length
-        ? 'This device can’t run AdSpace reliably yet.'
+        ? 'This device can’t run InfoDotNet reliably yet.'
         : caps.offline
-          ? 'This device can run AdSpace, including offline playback.'
-          : 'This device can run AdSpace while online. Offline playback isn’t supported.';
+          ? 'This device can run InfoDotNet, including offline playback.'
+          : 'This device can run InfoDotNet while online. Offline playback isn’t supported.';
 
   return (
     <div className="check-page">

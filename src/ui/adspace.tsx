@@ -1,4 +1,4 @@
-/* React versions of the AdSpace design-system components (design-system/components). */
+/* React versions of the InfoDotNet design-system components (design-system/components). */
 import {
   useCallback,
   useEffect,

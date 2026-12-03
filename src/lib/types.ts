@@ -141,7 +141,7 @@ export interface Heartbeat {
   left?: boolean;
   /** Media saved on the device for offline play. */
   offline?: { cached: number; needed: number };
-  /** The most recent stretch when the screen couldn't reach AdSpace, reported once it reconnected. */
+  /** The most recent stretch when the screen couldn't reach InfoDotNet, reported once it reconnected. */
   lastOutage?: { from: number; to: number; plays: number };
   /** When a layout plays: what each zone is showing (zone id → media id). */
   zones?: Record<string, string>;
