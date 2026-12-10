@@ -183,11 +183,21 @@ async function applyPending() {
 
 export async function playerSync(token: string, instance: string, hb: Omit<Heartbeat, 'at'>, report?: { ms: number; plays: number }) {
   const sentAt = Date.now();
-  const res = await api<{ unpaired?: boolean; version?: number; state?: State; commands?: PlayerCommand[]; build?: string; now?: number }>('/api/player', {
+  const controller = typeof AbortController === 'undefined' ? undefined : new AbortController();
+  let timer: number | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      reject(new Error('Player check-in timed out'));
+      controller?.abort();
+    }, 10_000);
+  });
+  const request = api<{ unpaired?: boolean; version?: number; state?: State; commands?: PlayerCommand[]; build?: string; now?: number }>('/api/player', {
     method: 'POST',
     admin: false,
+    signal: controller?.signal,
     body: JSON.stringify({ token, v: pending?.version ?? version, hb, instance, report }),
   });
+  const res = await Promise.race([request, deadline]).finally(() => window.clearTimeout(timer));
   recordServerTime(res.now ?? 0, sentAt, Date.now());
   if (res.unpaired) return { unpaired: true, commands: [] as PlayerCommand[], outdated: false };
   if (res.state) pending = { state: upgradeState(res.state), version: res.version ?? 0, attempts: 0 };

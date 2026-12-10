@@ -186,14 +186,19 @@ function ScreenSheet({ screen, onClose }: { screen: Screen; onClose: () => void 
                   Full screen
                 </Button>
               )}
-              <Button disabled={status !== 'online'} onClick={() => command(screen.id, 'reload', `Restarting ${screen.name}`)}>
+              <Button
+                disabled={status !== 'online' && status !== 'stale'}
+                onClick={() => command(screen.id, 'reload', `Restart queued for ${screen.name}`)}
+              >
                 Restart player
               </Button>
             </div>
             <p className="muted small">
-              {status !== 'online'
-                ? 'Remote controls need the screen to be online.'
-                : `Commands reach the screen within a few seconds.${hb?.fullscreen ? ' It is in full screen now.' : ''}`}
+              {status === 'stale'
+                ? 'A queued restart runs if the player checks in within one minute.'
+                : status === 'online'
+                  ? `Commands reach the screen within a few seconds.${hb?.fullscreen ? ' It is in full screen now.' : ''}`
+                  : 'Remote controls need the screen to be online.'}
             </p>
           </div>
           <div className="form">

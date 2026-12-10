@@ -186,7 +186,10 @@ function Playback({ token }: { token: string }) {
     let alive = true;
     let timer: number | undefined;
     let failures = 0;
+    let checkingIn = false;
     const tick = async () => {
+      if (checkingIn) return;
+      checkingIn = true;
       window.clearTimeout(timer);
       // While cut off, keep a note of how long and how much played, and send it once back online.
       const o = outage.current;
@@ -231,6 +234,8 @@ function Playback({ token }: { token: string }) {
         failures++;
         outage.current ??= { since: Date.now(), plays: 0 };
         saveOutage(outage.current);
+      } finally {
+        checkingIn = false;
       }
       // Back off while the network or server is down: 3.5s, 7s, 14s… up to 30s.
       if (alive) timer = window.setTimeout(tick, Math.min(30_000, 3500 * 2 ** Math.min(failures, 4)));
