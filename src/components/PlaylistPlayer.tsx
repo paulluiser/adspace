@@ -104,7 +104,12 @@ export function PlaylistPlayer({
         </div>
       )}
       <div className="pp-layer pp-in" key={`in-${current.id}-${pos.cycle}-${safeIndex}-${epoch}`}>
-        <Slide media={byId.get(current.mediaId)} live sync={sync ? { clock: sync, startedAt: pos.startedAt } : undefined} />
+        <Slide
+          media={byId.get(current.mediaId)}
+          live
+          loop={items.length === 1}
+          sync={sync ? { clock: sync, startedAt: pos.startedAt } : undefined}
+        />
       </div>
     </div>
   );

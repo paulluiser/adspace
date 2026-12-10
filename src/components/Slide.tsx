@@ -8,7 +8,13 @@ import { mediaSrc } from '../lib/caps';
  */
 export type SlideSync = { clock: () => number; startedAt: number };
 
-export function Slide({ media, live = false, onEnded, sync }: { media: Media | undefined; live?: boolean; onEnded?: () => void; sync?: SlideSync }) {
+export function Slide({ media, live = false, loop = false, onEnded, sync }: {
+  media: Media | undefined;
+  live?: boolean;
+  loop?: boolean;
+  onEnded?: () => void;
+  sync?: SlideSync;
+}) {
   if (!media) return <div className="slide slide-missing">Content removed</div>;
   switch (media.kind) {
     case 'text':
@@ -18,7 +24,7 @@ export function Slide({ media, live = false, onEnded, sync }: { media: Media | u
     case 'image':
       return <ImageSlide media={media} />;
     case 'video':
-      return <VideoSlide media={media} live={live} onEnded={onEnded} sync={sync} />;
+      return <VideoSlide media={media} live={live} loop={loop} onEnded={onEnded} sync={sync} />;
     case 'web':
       return <WebSlide media={media} live={live} />;
   }
@@ -77,7 +83,7 @@ function ImageSlide({ media }: { media: Media }) {
   );
 }
 
-function VideoSlide({ media, live, onEnded, sync }: { media: Media; live: boolean; onEnded?: () => void; sync?: SlideSync }) {
+function VideoSlide({ media, live, loop, onEnded, sync }: { media: Media; live: boolean; loop: boolean; onEnded?: () => void; sync?: SlideSync }) {
   const src = mediaSrc(media.url);
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -115,7 +121,7 @@ function VideoSlide({ media, live, onEnded, sync }: { media: Media; live: boolea
   }, [live, sync?.startedAt, src]);
   return (
     <div className="slide slide-media">
-      {src && <video ref={ref} src={src} muted playsInline preload="metadata" autoPlay={live} onEnded={onEnded} />}
+      {src && <video ref={ref} src={src} muted playsInline preload="metadata" autoPlay={live} loop={loop} onEnded={onEnded} />}
     </div>
   );
 }
