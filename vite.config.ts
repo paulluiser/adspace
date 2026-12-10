@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import legacy from '@vitejs/plugin-legacy';
@@ -62,10 +63,29 @@ function devApi(): Plugin {
 // The deploy's commit id. Players compare it with the server's and reload when a newer version is live.
 const BUILD = process.env.VERCEL_GIT_COMMIT_SHA ?? '';
 
+function adminBuildLabel(): string {
+  try {
+    return execFileSync('git', [
+      'show', '-s', '--abbrev=7', '--format=%h.%cd',
+      '--date=format-local:%Y%m%d.%H%M%S', '--end-of-options', BUILD || 'HEAD', '--',
+    ], {
+      encoding: 'utf8',
+      env: { ...process.env, TZ: 'Asia/Manila' },
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    // Source archives may be built without Git metadata.
+    return '';
+  }
+}
+
 export default defineConfig({
   plugins: [react(), legacy({ targets: LEGACY_TARGETS, modernTargets: MODERN_TARGETS, modernPolyfills: true }), devApi()],
   server: { port: 5173 },
-  define: { __BUILD__: JSON.stringify(BUILD) },
+  define: {
+    __BUILD__: JSON.stringify(BUILD),
+    __ADMIN_BUILD_LABEL__: JSON.stringify(adminBuildLabel()),
+  },
   css: { transformer: 'lightningcss', lightningcss: { targets: browserslistToTargets(browserslist(LEGACY_TARGETS)) } },
   build: { cssMinify: 'lightningcss' },
 });

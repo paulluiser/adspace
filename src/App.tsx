@@ -197,6 +197,7 @@ function Shell({ section, param, config }: { section: string; param?: string; co
         </div>
       </aside>
       <main className="content" id="main" tabIndex={-1}>
+        {__ADMIN_BUILD_LABEL__ && <p className="ds-build-label">{__ADMIN_BUILD_LABEL__}</p>}
         {missing.length > 0 && (
           <div className="setup-banner" role="alert">
             <strong>Finish setup in Vercel.</strong> Connect {missing.join(' and ')} to this project, then redeploy. Until then, changes and uploads won’t be saved reliably.
