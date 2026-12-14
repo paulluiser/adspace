@@ -1,4 +1,5 @@
-import type { Layout, Media, Playlist, State } from './types';
+import type { Layout, Playlist, State } from './types';
+import { departmentStoreDemo } from './departmentStore.js';
 import { PRESETS, layoutFromPreset } from './layouts.js';
 
 const DAY = 86_400_000;
@@ -21,46 +22,25 @@ const ADS: [string, string, string, number, number?, number?][] = [
 
 export function seedState(): State {
   const now = Date.now();
-  const media: Media[] = [
-    ...ADS.map(([id, name, file, duration, width, height], i): Media => ({
-      id, name, kind: 'image', duration, createdAt: now - (12 - i) * DAY / 2, url: `/samples/${file}.webp`, width, height,
-    })),
-    { id: 'm_clock', name: 'Clock', kind: 'clock', duration: 6, createdAt: now - 9 * DAY },
-  ];
-
-  const list = (ids: string[]) =>
-    ids.map((mediaId, i) => ({ id: `pi_${mediaId}_${i}`, mediaId, duration: media.find((m) => m.id === mediaId)!.duration }));
-
-  return {
+  return departmentStoreDemo({
     version: 1,
-    media,
-    playlists: [
-      { id: 'p_morning', name: 'Lobby mornings', updatedAt: now - DAY, items: list(['m_lobby', 'm_townhall', 'm_atlas', 'm_yoga', 'm_clock']) },
-      { id: 'p_day', name: 'Lobby daytime', updatedAt: now - 2 * DAY, items: list(['m_results', 'm_hiring', 'm_firedrill', 'm_latte', 'm_atlas', 'm_clock']) },
-      { id: 'p_evening', name: 'Evening', updatedAt: now - 4 * DAY, items: list(['m_lobby', 'm_atlas', 'm_clock']) },
-      { id: 'p_cafe', name: 'Café menu board', updatedAt: now - DAY, items: list(['m_breakfast', 'm_pastry', 'm_ramen', 'm_latte', 'm_cup']) },
-      { id: 'p_l3', name: 'Level 3 kitchen', updatedAt: now - 3 * DAY, items: list(['m_cup', 'm_yoga', 'm_hiring', 'm_ramen', 'm_clock']) },
-      sidePlaylist(now),
-    ],
+    media: [],
+    playlists: [],
     groups: [
-      { id: 'g_lobby', name: 'Lobby', defaultPlaylistId: 'p_day' },
-      { id: 'g_cafe', name: 'Café', defaultPlaylistId: 'p_cafe' },
-      { id: 'g_floor3', name: 'Level 3 offices', defaultPlaylistId: 'l_bento' },
+      { id: 'g_lobby', name: 'Main Entrance', defaultPlaylistId: null },
+      { id: 'g_cafe', name: 'Beauty & Fashion', defaultPlaylistId: null },
+      { id: 'g_floor3', name: 'Home & Living', defaultPlaylistId: null },
     ],
     screens: [
-      { id: 's_lobby_main', name: 'Lobby — Main wall', groupId: 'g_lobby', location: 'Reception, ground floor', orientation: 'landscape', pairedAt: now - 9 * DAY },
-      { id: 's_lobby_lifts', name: 'Lobby — Elevator bank', groupId: 'g_lobby', location: 'Ground floor', orientation: 'landscape', pairedAt: now - 9 * DAY },
-      { id: 's_cafe_menu', name: 'Café — Menu board', groupId: 'g_cafe', location: 'Level 2, counter', orientation: 'portrait', pairedAt: now - 8 * DAY },
-      { id: 's_l3_kitchen', name: 'Level 3 — Kitchen', groupId: 'g_floor3', location: 'Level 3, east', orientation: 'landscape', pairedAt: now - 4 * DAY },
+      { id: 's_lobby_main', name: 'Entrance · Main display', groupId: 'g_lobby', location: 'Ground floor, entrance', orientation: 'landscape', pairedAt: now - 9 * DAY },
+      { id: 's_lobby_lifts', name: 'Entrance · Elevator display', groupId: 'g_lobby', location: 'Ground floor, elevators', orientation: 'landscape', pairedAt: now - 9 * DAY },
+      { id: 's_cafe_menu', name: 'Beauty · Counter display', groupId: 'g_cafe', location: 'Level 1, beauty counter', orientation: 'portrait', pairedAt: now - 8 * DAY },
+      { id: 's_l3_kitchen', name: 'Home & Living · Floor display', groupId: 'g_floor3', location: 'Level 3, homewares', orientation: 'landscape', pairedAt: now - 4 * DAY },
     ],
     layouts: sampleLayouts(),
     walls: [],
-    schedules: [
-      { id: 'sc_morning', groupId: 'g_lobby', playlistId: 'p_morning', days: [1, 2, 3, 4, 5], start: '07:00', end: '11:00', priority: 2 },
-      { id: 'sc_evening', groupId: 'g_lobby', playlistId: 'p_evening', days: [1, 2, 3, 4, 5], start: '17:00', end: '22:00', priority: 2 },
-      { id: 'sc_cafe_evening', groupId: 'g_cafe', playlistId: 'p_evening', days: [0, 1, 2, 3, 4, 5, 6], start: '19:00', end: '23:00', priority: 1 },
-    ],
-  };
+    schedules: [],
+  }, now);
 }
 
 /** A rotation of tall and square promos, made for narrow layout zones. */
